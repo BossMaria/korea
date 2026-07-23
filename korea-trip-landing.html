@@ -1,0 +1,2502 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Seoul Route App · 19–29 July 2026</title>
+  <link rel="preconnect" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root{
+      --app:#f7f7f5; --surface:#ffffff; --ink:#111111; --muted:#747474; --soft:#ededeb;
+      --line:rgba(17,17,17,.09); --accent:#111111; --pink:#ff5cb9; --orange:#ff8a3d;
+      --blue:#2f6bff; --green:#42a86b; --flight:#616161; --shadow:0 22px 55px rgba(0,0,0,.16);
+      --radius:30px; --safe-bottom:env(safe-area-inset-bottom,0px);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;background:#d9d9d7}
+    body{margin:0;background:#d9d9d7;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.035em;padding-bottom:calc(96px + var(--safe-bottom));}
+    a{color:inherit} button,a{touch-action:manipulation}
+    .app{width:min(100%,430px);min-height:100dvh;margin:0 auto;background:var(--app);padding:0 16px 0;position:relative;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.04),0 30px 90px rgba(0,0,0,.22)}
+    .app:before{content:"";position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(100%,430px);height:20px;background:var(--app);z-index:70;pointer-events:none}
+    .topbar{position:sticky;top:0;z-index:60;margin:0 -16px;padding:18px 16px 12px;background:linear-gradient(180deg,rgba(247,247,245,.98),rgba(247,247,245,.92) 72%,rgba(247,247,245,0));backdrop-filter:blur(18px)}
+    .trip-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:2px}
+    .trip-head:after{content:"☰";display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:0 8px 20px rgba(0,0,0,.05);font-size:18px;font-weight:900}
+    .trip-kicker{font-size:13px;color:var(--muted);font-weight:850;letter-spacing:-.02em;text-transform:none}.trip-kicker:before{content:"Hi, ";color:#111}.trip-title{margin:3px 0 0;font-size:31px;line-height:.92;font-weight:900;max-width:285px}.trip-meta{margin-top:12px;display:flex;gap:7px;overflow:auto;scrollbar-width:none}.trip-meta::-webkit-scrollbar{display:none}.pill{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.86);border-radius:999px;padding:8px 11px;font-weight:850;font-size:12px;color:#222}
+    .day-strip{display:flex;gap:9px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none}.day-strip::-webkit-scrollbar{display:none}.day-tab{border:0;background:#fff;min-width:62px;border-radius:999px;padding:10px 13px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.05);color:var(--ink);cursor:pointer;transition:.2s}.day-tab strong{display:block;font-size:17px;line-height:1}.day-tab span{display:block;margin-top:3px;font-size:10px;color:var(--muted);font-weight:800;white-space:nowrap}.day-tab.active{background:#111;color:#fff;transform:translateY(-1px)}.day-tab.active span{color:rgba(255,255,255,.7)}
+    .layout{display:block;margin-top:2px}.route-panel{min-width:0}.section{scroll-margin-top:134px;margin-bottom:22px}.day-summary{position:relative;border-radius:34px;min-height:470px;overflow:hidden;background:#111;box-shadow:var(--shadow);isolation:isolate}.summary-photo{position:absolute;inset:0;height:auto;background:#ddd}.summary-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.04) 0%,rgba(0,0,0,.10) 34%,rgba(0,0,0,.70) 100%)}.summary-photo img{width:100%;height:100%;object-fit:cover;display:block}.photo-fallback{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:linear-gradient(135deg,#f2f2f2,#d9ecff 48%,#ffddeb);font-weight:950;font-size:25px;padding:22px;color:#111}.summary-content{position:absolute;left:0;right:0;bottom:0;padding:22px;color:#fff}.summary-date{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.18);backdrop-filter:blur(12px);font-size:11px;text-transform:none;letter-spacing:.02em;font-weight:900;color:#fff}.summary-content h2{margin:12px 0 9px;font-size:34px;line-height:.93;font-weight:950;max-width:330px}.summary-content p{margin:0;color:rgba(255,255,255,.80);line-height:1.36;font-size:14px;max-width:350px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.stat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(18px);border-radius:20px;padding:11px}.stat b{display:block;font-size:18px;line-height:1.05;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stat span{display:block;margin-top:3px;font-size:10px;color:rgba(255,255,255,.68);font-weight:850;text-transform:uppercase;letter-spacing:.03em}
+    .block-title{display:flex;align-items:flex-end;justify-content:space-between;margin:23px 2px 12px}.block-title h3{margin:0;font-size:22px;line-height:1;font-weight:950}.block-title small{color:var(--muted);font-weight:850;font-size:12px}.timeline{display:grid;gap:10px}.timeline-item{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:start}.time{position:sticky;top:120px;font-size:12px;font-weight:950;color:#111;padding-top:18px}.place-row{display:grid;grid-template-columns:70px 1fr;gap:11px;padding:9px;background:#fff;border:1px solid var(--line);border-radius:25px;box-shadow:0 12px 26px rgba(0,0,0,.055);cursor:pointer;min-height:94px}.place-row-img{position:relative;width:70px;height:76px;border-radius:20px;overflow:hidden;background:#ececea}.place-row-img img{width:100%;height:100%;object-fit:cover}.place-row-body h4{margin:4px 0 4px;font-size:16px;line-height:1.08;font-weight:950}.place-row-body p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.28;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tags{display:flex;gap:5px;flex-wrap:wrap}.tag{font-size:9px;font-weight:950;border-radius:999px;padding:4px 6px;background:#efefed;color:#585858;text-transform:uppercase;letter-spacing:.04em}.tag.meal{background:#fff0d8;color:#a75b00}.tag.must{background:#ffe1f0;color:#b62270}.tag.wishlist,.tag.wish,.tag.reels{background:#e6eeff;color:#2459ba}.tag.hotel{background:#e5f7ec;color:#287344}.tag.flight{background:#ededed;color:#505050}.next-step{margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);font-size:11.5px;color:#111;font-weight:850}.next-step:before{content:"↳ ";color:#777}.cards-scroll{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 18px;scroll-snap-type:x mandatory;scrollbar-width:none}.cards-scroll::-webkit-scrollbar{display:none}.place-card{position:relative;scroll-snap-align:start;flex:0 0 254px;height:345px;border:0;background:#111;border-radius:32px;box-shadow:var(--shadow);overflow:hidden;text-align:left;color:#fff;cursor:pointer}.place-card-img{position:absolute;inset:0;height:auto;background:#ddd}.place-card-img:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.25) 48%,rgba(0,0,0,.78))}.place-card-img img{width:100%;height:100%;object-fit:cover}.place-card-body{position:absolute;left:0;right:0;bottom:0;padding:18px;z-index:2}.place-card .tags{position:absolute;left:16px;top:16px;right:16px;z-index:3}.place-card .tag{background:rgba(255,255,255,.84);color:#111;backdrop-filter:blur(10px)}.place-card h4{margin:0 0 8px;font-size:24px;line-height:.98;font-weight:950;max-width:205px}.place-card p{margin:0;color:rgba(255,255,255,.78);font-size:13px;line-height:1.32;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .food-grid,.notes-grid,.all-places-grid{display:grid;gap:10px}.food-card,.note-card,.place-mini{background:#fff;border:1px solid var(--line);border-radius:26px;padding:14px;box-shadow:0 10px 24px rgba(0,0,0,.045)}.food-card{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:start}.food-time{width:58px;height:58px;border-radius:21px;background:#111;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:950}.food-card h4,.note-card h4,.place-mini h4{margin:0 0 5px;font-size:16px;line-height:1.1;font-weight:950}.food-card p,.note-card p,.place-mini p{margin:0;color:var(--muted);font-size:13px;line-height:1.35}.notes-grid{grid-template-columns:1fr}.all-places-grid{grid-template-columns:1fr}.place-mini{cursor:pointer}.place-mini .mini-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.place-mini small{font-weight:950;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;background:#f0f0ee;border-radius:999px;padding:5px 7px}
+    .ticket-grid{display:grid;gap:10px}.ticket-card{background:#fff;border:1px solid var(--line);border-radius:26px;padding:14px;box-shadow:0 10px 24px rgba(0,0,0,.045);border-left:5px solid #111}.ticket-card.must{border-left-color:var(--pink)}.ticket-card.reserve{border-left-color:var(--blue)}.ticket-card.optional{border-left-color:var(--orange)}.ticket-card.none{border-left-color:var(--green)}.ticket-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.ticket-badge{display:inline-flex;border-radius:999px;padding:5px 8px;background:#111;color:#fff;font-size:10px;font-weight:950;text-transform:uppercase;letter-spacing:.04em}.ticket-card.must .ticket-badge{background:var(--pink)}.ticket-card.reserve .ticket-badge{background:var(--blue)}.ticket-card.optional .ticket-badge{background:var(--orange)}.ticket-card.none .ticket-badge{background:var(--green)}.ticket-top small{color:var(--muted);font-weight:900;font-size:11px;text-align:right}.ticket-card h4{margin:0 0 6px;font-size:16px;line-height:1.1;font-weight:950}.ticket-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.35}.ticket-card a{display:inline-flex;margin-top:10px;text-decoration:none;font-size:12px;font-weight:950;color:#111;border:1px solid var(--line);border-radius:999px;padding:8px 10px;background:#f7f7f5}
+    .map-column{display:block}.map-wrap{background:#fff;border:1px solid var(--line);border-radius:32px;padding:9px;box-shadow:var(--shadow);overflow:hidden}.map{height:430px;border-radius:25px;background:#ebeae7;overflow:hidden}.map-fallback{display:none;padding:15px;background:#fff8ee;border-radius:25px}.map-fallback.active{display:block}.fallback-list{display:grid;gap:8px;margin-top:10px}.fallback-point{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px}.fallback-point a{font-size:12px;font-weight:950;color:#111;text-decoration:none}.leaflet-popup-content button{border:0;border-radius:13px;background:#111;color:#fff;padding:8px 10px;font-weight:900;cursor:pointer}.marker-dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 8px 18px rgba(0,0,0,.25);font-size:13px;font-weight:950;color:#fff;background:#111}.marker-hotel{background:var(--green)}.marker-wish{background:var(--blue)}.marker-flight{background:var(--flight)}
+    .weather-plan{margin:13px 0 0;padding:13px;border:1px solid var(--line);border-radius:26px;background:#fff;box-shadow:0 10px 24px rgba(0,0,0,.045)}.weather-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.weather-top b{display:block;font-size:15px;font-weight:950}.weather-top p{margin:4px 0 0;color:var(--muted);font-size:12.5px;line-height:1.32;letter-spacing:-.02em}.weather-top span{flex:0 0 auto;border-radius:999px;background:#111;color:#fff;padding:6px 8px;font-size:10px;font-weight:950;text-transform:uppercase;letter-spacing:.04em}.weather-pills{display:flex;gap:7px;overflow:auto;margin-top:11px;padding-bottom:1px;scrollbar-width:none}.weather-pills::-webkit-scrollbar{display:none}.weather-pill{white-space:nowrap;border:1px solid var(--line);border-radius:999px;background:#f7f7f5;color:#111;padding:9px 10px;font-size:12px;font-weight:900;cursor:pointer}.weather-pill.strong{background:#111;color:#fff}
+    .bottom-nav{position:fixed;left:50%;bottom:calc(12px + var(--safe-bottom));transform:translateX(-50%);z-index:80;width:min(386px,calc(100% - 32px));background:rgba(17,17,17,.94);border:1px solid rgba(255,255,255,.10);box-shadow:0 18px 45px rgba(0,0,0,.34);border-radius:30px;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);backdrop-filter:blur(20px)}.nav-link{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:rgba(255,255,255,.58);font-size:11px;font-weight:850;padding:9px 4px;border-radius:22px}.nav-link b{font-size:18px;line-height:1}.nav-link.active{background:#fff;color:#111}.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100;opacity:0;pointer-events:none;transition:.2s}.sheet-backdrop.open{opacity:1;pointer-events:auto}.bottom-sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);z-index:110;width:min(430px,100%);max-height:94vh;background:#fff;border-radius:34px 34px 0 0;box-shadow:0 -24px 60px rgba(0,0,0,.26);overflow:auto;transition:.28s cubic-bezier(.2,.8,.2,1);padding-bottom:calc(18px + var(--safe-bottom))}.bottom-sheet.open{transform:translate(-50%,0)}.sheet-hero{height:390px;position:relative;background:#ddd}.sheet-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.38));pointer-events:none}.sheet-hero img{width:100%;height:100%;object-fit:cover}.sheet-close{position:absolute;right:14px;top:14px;border:0;background:rgba(255,255,255,.92);width:42px;height:42px;border-radius:50%;font-size:22px;cursor:pointer;z-index:2}.sheet-body{padding:18px}.sheet-body h3{margin:6px 0 8px;font-size:30px;line-height:.96;font-weight:950}.sheet-body p{color:var(--muted);line-height:1.42}.sheet-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.meta-box{border:1px solid var(--line);border-radius:20px;padding:12px;background:#f7f7f5}.meta-box small{display:block;color:var(--muted);font-size:10px;font-weight:950;text-transform:uppercase;letter-spacing:.04em}.meta-box b{font-size:14px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.action-btn{border:0;border-radius:20px;padding:14px 10px;text-align:center;text-decoration:none;font-weight:950;color:#fff;background:#111}.action-btn.secondary{background:var(--pink)}
+    @media (min-width:700px){body{padding:28px 24px 28px}.app{width:min(100%,820px);border-radius:42px;min-height:calc(100dvh - 56px);padding:0 24px 24px}.app:before{display:none}.topbar{margin:0 -24px 18px;padding:22px 24px 16px;border-radius:42px 42px 0 0;background:linear-gradient(180deg,rgba(247,247,245,.98),rgba(247,247,245,.94));border-bottom:1px solid var(--line)}.trip-head:after{display:none}.trip-title{font-size:42px;max-width:none}.trip-meta{overflow:visible;flex-wrap:wrap}.day-strip{overflow:visible;flex-wrap:wrap}.day-summary{min-height:430px}.summary-content h2{font-size:42px;max-width:620px}.summary-content p{font-size:15px;max-width:650px}.cards-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow:visible;scroll-snap-type:none}.place-card{width:100%;flex:none;scroll-snap-align:none}.ticket-grid,.food-grid,.notes-grid,.all-places-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.map{height:480px}.bottom-nav{width:420px}.bottom-sheet{border-radius:36px;width:min(560px,calc(100% - 48px));bottom:28px;max-height:88vh}.bottom-sheet.open{transform:translate(-50%,0)}}
+    @media (min-width:860px){
+      body{padding:20px 20px 20px 92px;background:#d9d9d7}
+      .app{width:min(100%,1380px);min-height:calc(100dvh - 40px);padding:0 22px 24px;border-radius:38px;overflow:visible}
+      .topbar{margin:0 -22px 22px;padding:22px 22px 16px;border-radius:38px 38px 0 0;background:linear-gradient(180deg,rgba(247,247,245,.98),rgba(247,247,245,.94));border-bottom:1px solid var(--line)}
+      .trip-head{align-items:flex-start}.trip-head:after{display:none}.trip-title{font-size:40px;max-width:none;line-height:.95}.trip-kicker{font-size:14px}.trip-meta{margin-top:14px;overflow:visible;flex-wrap:wrap}.pill{font-size:13px;padding:9px 12px}
+      .day-strip{padding:18px 0 0;gap:10px;overflow:visible;flex-wrap:wrap}.day-tab{min-width:76px;padding:12px 16px}.day-tab strong{font-size:18px}.day-tab span{font-size:11px}
+      .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:22px;align-items:start;margin-top:0}
+      .route-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.section{scroll-margin-top:110px;margin-bottom:26px}
+      .day-summary{min-height:430px;border-radius:34px}.summary-content{padding:26px}.summary-content h2{font-size:40px;max-width:640px}.summary-content p{font-size:15px;max-width:700px}.stats{max-width:560px}.stat{border-radius:22px;padding:14px}.stat b{font-size:22px}.stat span{font-size:11px}
+      .block-title{margin:28px 2px 14px}.block-title h3{font-size:25px}.block-title small{font-size:13px}
+      .timeline{gap:12px}.timeline-item{grid-template-columns:72px 1fr;gap:14px}.time{top:118px;font-size:13px;padding-top:22px}.place-row{grid-template-columns:96px 1fr;gap:15px;min-height:116px;border-radius:28px;padding:12px}.place-row-img{width:96px;height:92px;border-radius:22px}.place-row-body h4{font-size:19px}.place-row-body p{font-size:13.5px;-webkit-line-clamp:2}.next-step{font-size:12.5px}
+      .cards-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow:visible;padding:2px 0 4px;scroll-snap-type:none}.place-card{flex:none;width:100%;height:300px;border-radius:30px;scroll-snap-align:none}.place-card h4{font-size:25px;max-width:100%}.place-card p{font-size:13.5px}
+      .ticket-grid,.food-grid{grid-template-columns:1fr;gap:12px}.notes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.all-places-grid{grid-template-columns:1fr;gap:12px}.food-card,.note-card,.place-mini,.ticket-card{border-radius:24px;padding:16px}.food-card{grid-template-columns:64px 1fr}.food-time{width:64px;height:64px}
+      .map-column{position:sticky;top:110px;margin-bottom:0}.map-column .block-title{margin-top:0}.map-wrap{border-radius:34px;padding:10px}.map{height:min(620px,calc(100dvh - 186px));min-height:420px;border-radius:27px}.map-fallback{max-height:min(620px,calc(100dvh - 186px));overflow:auto}
+      .bottom-nav{left:20px;top:50%;bottom:auto;transform:translateY(-50%);width:64px;grid-template-columns:1fr;border-radius:30px;padding:8px;background:rgba(17,17,17,.92)}
+      .nav-link{padding:11px 5px;border-radius:22px;font-size:10px}.nav-link b{font-size:20px}.nav-link span{font-size:10px}
+      .bottom-sheet{width:min(560px,calc(100% - 48px));left:auto;right:28px;bottom:28px;transform:translateY(105%);border-radius:36px;max-height:calc(100dvh - 56px)}
+      .bottom-sheet.open{transform:translateY(0)}.sheet-hero{height:360px}.sheet-body{padding:24px}.sheet-body h3{font-size:36px}.actions{grid-template-columns:1fr 1fr}
+    }
+    @media (min-width:1024px){
+      body{padding:24px 24px 24px 104px}.app{padding:0 28px 28px;min-height:calc(100dvh - 48px)}.topbar{margin:0 -28px 24px;padding:22px 28px 16px}.trip-title{font-size:48px}.layout{grid-template-columns:minmax(0,1fr) minmax(380px,430px);gap:28px}.day-summary{min-height:470px}.summary-content{padding:30px}.summary-content h2{font-size:46px}.cards-scroll{grid-template-columns:repeat(3,minmax(0,1fr))}.ticket-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.food-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.all-places-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.map-column{top:118px}.map{height:min(660px,calc(100dvh - 206px));min-height:460px}.map-fallback{max-height:min(660px,calc(100dvh - 206px))}.bottom-nav{left:24px;width:72px;padding:9px}.bottom-sheet{right:36px;bottom:36px;max-height:calc(100dvh - 72px)}
+    }
+    @media (min-width:1280px){
+      .layout{grid-template-columns:minmax(0,1fr) minmax(430px,500px);gap:34px}
+      .map{height:min(720px,calc(100dvh - 206px))}
+      .all-places-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    }
+    @media (min-width:860px) and (max-width:1180px){.cards-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}.ticket-grid,.food-grid{grid-template-columns:1fr}.all-places-grid{grid-template-columns:1fr}.layout{grid-template-columns:minmax(0,1fr) minmax(300px,380px)}}
+    @media (max-width:390px){.app{padding-left:13px;padding-right:13px}.topbar{margin-left:-13px;margin-right:-13px;padding-left:13px;padding-right:13px}.trip-title{font-size:29px}.day-summary{min-height:450px}.place-card{flex-basis:236px;height:325px}.map{height:380px}.bottom-nav{width:calc(100% - 24px)}}
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="trip-head">
+        <div>
+          <div class="trip-kicker">Seoul route app</div>
+          <h1 class="trip-title">Сеул каждый день</h1>
+          <div class="trip-meta"><span class="pill">🏨 G2 Hotel Myeongdong</span><span class="pill">📍 Только Сеул</span><span class="pill">11 дней</span></div>
+        </div>
+      </div>
+      <section class="weather-plan" id="weatherPlan" aria-label="План с учетом погоды">
+        <div class="weather-top">
+          <div>
+            <b>План по погоде сейчас</b>
+            <p>21 июля ставим indoor-день. Билеты не считаем купленными заранее: решаем только сегодня/завтра или на месте.</p>
+          </div>
+          <span>Seoul</span>
+        </div>
+        <div class="weather-pills">
+          <button class="weather-pill strong" data-day="d21">21 · Lotte indoor</button>
+          <button class="weather-pill" data-day="d22">22 · hanbok</button>
+          <button class="weather-pill" data-day="d23">23 · Seongsu</button>
+          <button class="weather-pill" data-day="d26">26 · Bukhansan?</button>
+        </div>
+      </section>
+      <nav class="day-strip" id="dayStrip" aria-label="Выбор дня"></nav>
+    </header>
+
+    <main class="layout">
+      <div class="route-panel">
+        <section class="section day-summary" id="days">
+          <div class="summary-photo"><img id="dayHeroImg" alt=""/><div class="photo-fallback" id="dayHeroFallback"></div></div>
+          <div class="summary-content">
+            <div class="summary-date" id="dayDate"></div>
+            <h2 id="dayTitle"></h2>
+            <p id="dayIntro"></p>
+            <div class="stats"><div class="stat"><b id="statPlaces">0</b><span>точек</span></div><div class="stat"><b id="statMeals">0</b><span>приёма еды</span></div><div class="stat"><b id="statMode">—</b><span>логика дня</span></div></div>
+          </div>
+        </section>
+
+        <section class="section" id="timelineSection"><div class="block-title"><h3>Маршрут дня</h3><small id="routeHint"></small></div><div class="timeline" id="timeline"></div></section>
+        <section class="section ticket-section" id="ticketsSection"><div class="block-title"><h3>Билеты / бронь заранее</h3><small id="ticketHint"></small></div><div class="ticket-grid" id="ticketGrid"></div></section>
+        <section class="section" id="places"><div class="block-title"><h3>Карточки мест</h3><small>тап по фото</small></div><div class="cards-scroll" id="placeCards"></div></section>
+        <section class="section" id="food"><div class="block-title"><h3>Еда по дню</h3><small>не подряд, между активностями</small></div><div class="food-grid" id="foodGrid"></div></section>
+        <section class="section"><div class="block-title"><h3>Заметки</h3><small>важное</small></div><div class="notes-grid" id="notesGrid"></div></section>
+        <section class="section"><div class="block-title"><h3>Must-do / reels / wishlist</h3><small>все сохранённые типы</small></div><div class="all-places-grid" id="allPlaces"></div></section>
+      </div>
+
+      <aside class="map-column section" id="mapSec">
+        <div class="block-title"><h3 id="mapTitle">Карта дня</h3><small>маркеры всех точек</small></div>
+        <div class="map-wrap"><div class="map" id="map"></div><div class="map-fallback" id="mapFallback"><b>Карта не загрузилась</b><p style="margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.4">Ниже — все точки выбранного дня и прямые ссылки на карты.</p><div class="fallback-list" id="fallbackList"></div></div></div>
+      </aside>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Нижнее меню">
+    <a class="nav-link active" href="#days" data-section="days"><b>☀️</b><span>Дни</span></a>
+    <a class="nav-link" href="#places" data-section="places"><b>🧭</b><span>Места</span></a>
+    <a class="nav-link" href="#mapSec" data-section="mapSec"><b>🗺️</b><span>Карта</span></a>
+    <a class="nav-link" href="#food" data-section="food"><b>🍜</b><span>Еда</span></a>
+  </nav>
+
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <article class="bottom-sheet" id="bottomSheet" aria-modal="true" role="dialog"></article>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const HOTEL = {
+          "id": "g2-hotel",
+          "name": "G2 Hotel Myeongdong",
+          "type": "hotel",
+          "lat": 37.56329,
+          "lng": 126.99035,
+          "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Myeongdong%20Seoul.jpg",
+          "desc": "Домашняя точка поездки. Все городские маршруты начинаются или логично возвращаются к G2 Hotel Myeongdong.",
+          "note": "База: заряд, T-money, вода, пауэрбанк, паспорта/копии документов перед выходом.",
+          "maps": "37.56329,126.99035 G2 Hotel Myeongdong 24 Supyo-ro Jung-gu Seoul"
+    };
+    const img = name => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}`;
+    const places = {
+          "docs-svo": {
+                "id": "docs-svo",
+                "name": "Документы и багаж / SVO",
+                "type": "flight",
+                "lat": 55.9726,
+                "lng": 37.4146,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Sheremetyevo%20International%20Airport%20Terminal%20B.jpg",
+                "desc": "Чек-лист перед вылетом: документы, багаж, билеты, страховка, eSIM и банковские карты. Это авиа-точка, не городской маршрут.",
+                "maps": "55.9726,37.4146 Sheremetyevo International Airport"
+          },
+          "svo": {
+                "id": "svo",
+                "name": "SVO · Москва",
+                "type": "flight",
+                "lat": 55.9726,
+                "lng": 37.4146,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Sheremetyevo%20International%20Airport%20Terminal%20B.jpg",
+                "desc": "Аэропорт вылета из Москвы. В перелётные дни показывается авиа-логика, а не метро/такси между городами.",
+                "maps": "55.9726,37.4146 Sheremetyevo International Airport"
+          },
+          "guangzhou": {
+                "id": "guangzhou",
+                "name": "Гуанчжоу · пересадка",
+                "type": "flight",
+                "lat": 23.3924,
+                "lng": 113.2988,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Guangzhou%20Baiyun%20International%20Airport%20Terminal%202.jpg",
+                "desc": "Транзитная точка маршрута. Не считается как прогулка по городу.",
+                "maps": "23.3924,113.2988 Guangzhou Baiyun International Airport"
+          },
+          "beijing": {
+                "id": "beijing",
+                "name": "Пекин · пересадка",
+                "type": "flight",
+                "lat": 40.0799,
+                "lng": 116.6031,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Beijing%20Capital%20International%20Airport%20Terminal%203.jpg",
+                "desc": "Пересадка на обратном пути. Отмечена как перелёт / пересадка.",
+                "maps": "40.0799,116.6031 Beijing Capital International Airport"
+          },
+          "icn": {
+                "id": "icn",
+                "name": "Incheon International Airport",
+                "type": "flight",
+                "lat": 37.4602,
+                "lng": 126.4407,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Incheon%20International%20Airport%20Terminal%201.jpg",
+                "desc": "Главный аэропорт прилёта и вылета в Сеуле. Для трансфера — AREX или такси по самочувствию.",
+                "maps": "37.4602,126.4407 Incheon International Airport"
+          },
+          "seoul-station": {
+                "id": "seoul-station",
+                "name": "Seoul Station",
+                "type": "route",
+                "lat": 37.5547,
+                "lng": 126.9706,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seoul%20Station%20and%20Seoul%20Square.jpg",
+                "desc": "Транспортный узел между аэропортом и центром: удобно для AREX и пересадки в сторону Myeongdong.",
+                "maps": "37.5547,126.9706 Seoul Station"
+          },
+          "myeongdong": {
+                "id": "myeongdong",
+                "name": "Myeongdong",
+                "type": "must",
+                "lat": 37.5638,
+                "lng": 126.985,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Myeongdong%20street%20Seoul.jpg",
+                "desc": "Район отеля: вечерняя еда, магазины, обменники, косметика и быстрые покупки рядом с базой.",
+                "maps": "37.5638,126.985 Myeongdong Seoul"
+          },
+          "cheonggyecheon": {
+                "id": "cheonggyecheon",
+                "name": "Cheonggyecheon Stream",
+                "type": "route",
+                "lat": 37.569,
+                "lng": 126.9784,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cheonggyecheon%20at%20night.jpg",
+                "desc": "Городской ручей для лёгкой вечерней прогулки после прилёта и заселения.",
+                "maps": "37.569,126.9784 Cheonggyecheon Stream Seoul"
+          },
+          "cafe-onion-seongsu": {
+                "id": "cafe-onion-seongsu",
+                "name": "Cafe Onion Seongsu",
+                "type": "food reels",
+                "lat": 37.5446,
+                "lng": 127.0559,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seongsu-dong%20Seoul.jpg",
+                "desc": "Завтрак/кофе в Seongsu в индустриальном стиле. Хорошая стартовая точка для pop-up маршрута.",
+                "maps": "37.5446,127.0559 Cafe Onion Seongsu"
+          },
+          "haus-nowhere-seongsu": {
+                "id": "haus-nowhere-seongsu",
+                "name": "HAUS NOWHERE + Seongsu pop-ups",
+                "type": "must reels",
+                "lat": 37.5446,
+                "lng": 127.0559,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seongsu-dong%20Seoul.jpg",
+                "desc": "Главный блок Seongsu: брендовые пространства, pop-ups, визуальные retail-точки и reels-маршрут. Из документа держать в уме Shin Ramyun Snack Bar; короткие поп-апы, которые заканчиваются до 20 июля, не включены в маршрут.",
+                "maps": "37.5446,127.0559 HAUS NOWHERE Seoul"
+          },
+          "oh-meal-seongsu": {
+                "id": "oh-meal-seongsu",
+                "name": "Oh MeaL Seongsu",
+                "type": "food wishlist",
+                "lat": 37.5446,
+                "lng": 127.0559,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seongsu-dong%20Seoul.jpg",
+                "desc": "Обеденная точка в Seongsu, встроенная между pop-ups и магазинами.",
+                "maps": "37.5446,127.0559 Oh MeaL Seongsu Seoul"
+          },
+          "musinsa-oimu": {
+                "id": "musinsa-oimu",
+                "name": "Musinsa Seongsu + OIMU",
+                "type": "wishlist reels",
+                "lat": 37.5415,
+                "lng": 127.0589,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seongsu-dong%20Seoul.jpg",
+                "desc": "Шопинг, корейские бренды, дизайн-магазины и небольшие визуальные точки района.",
+                "maps": "37.5415,127.0589 Musinsa Seongsu OIMU Seoul"
+          },
+          "5to7-seongsu": {
+                "id": "5to7-seongsu",
+                "name": "5TO7 Seongsu",
+                "type": "wishlist reels",
+                "lat": 37.5463,
+                "lng": 127.0415,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seongsu-dong%20Seoul.jpg",
+                "desc": "Рилс-точка/кафе в Seongsu для красивой паузы между магазинами.",
+                "maps": "37.5463,127.0415 5TO7 Seongsu Seoul"
+          },
+          "seoulforest": {
+                "id": "seoulforest",
+                "name": "Seoul Forest",
+                "type": "route",
+                "lat": 37.5444,
+                "lng": 127.0374,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seoul%20Forest%20Seoul%20Korea.jpg",
+                "desc": "Большой парк рядом с Seongsu: зелёная пауза после pop-ups и перед южным маршрутом. В даты поездки сюда попадает Seoul Forest International Garden Show.",
+                "maps": "37.5444,127.0374 Seoul Forest"
+          },
+          "coex": {
+                "id": "coex",
+                "name": "COEX + Starfield Library",
+                "type": "wishlist reels",
+                "lat": 37.511,
+                "lng": 127.059,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Starfield%20Library%20Seoul.jpg",
+                "desc": "Библиотека Starfield, indoor-шопинг, Ktown4u COEX и кондиционированный блок в COEX.",
+                "maps": "37.511,127.059 Starfield Library COEX Seoul"
+          },
+          "hanriver-banpo": {
+                "id": "hanriver-banpo",
+                "name": "Han River bike / river tram",
+                "type": "must",
+                "lat": 37.5126,
+                "lng": 126.9965,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Banpo%20Bridge%20Rainbow%20Fountain.jpg",
+                "desc": "Вечер у реки Хан: велосипед, прогулка, Banpo Hangang Park или river cruise по погоде.",
+                "note": "Если выбираете river cruise/трамвайчик — купить билет заранее; для велосипеда/прогулки обычно бронь не нужна.",
+                "maps": "37.5126,126.9965 Banpo Hangang Park bike rental river cruise"
+          },
+          "hanbok-rental": {
+                "id": "hanbok-rental",
+                "name": "Hanbok rental near Gyeongbokgung",
+                "type": "must",
+                "lat": 37.5779,
+                "lng": 126.9789,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Gyeongbokgung%20Palace%20Seoul.jpg",
+                "desc": "Аренда ханбока перед дворцом. Лучше приходить утром, чтобы не спешить с фото и входом.",
+                "note": "Лучше забронировать аренду заранее на утренний слот, особенно на 3 человек.",
+                "maps": "37.5779,126.9789 Hanbok rental Gyeongbokgung Palace Seoul"
+          },
+          "gyeongbokgung": {
+                "id": "gyeongbokgung",
+                "name": "Gyeongbokgung Palace",
+                "type": "must",
+                "lat": 37.5796,
+                "lng": 126.977,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Gyeongbokgung%20Palace%20Seoul.jpg",
+                "desc": "Главный дворец Сеула и must-do прогулка в ханбоке.",
+                "maps": "37.5796,126.977 Gyeongbokgung Palace"
+          },
+          "bukchon": {
+                "id": "bukchon",
+                "name": "Bukchon Hanok Village",
+                "type": "route",
+                "lat": 37.5826,
+                "lng": 126.983,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bukchon%20Hanok%20Village%20Seoul%20Korea.jpg",
+                "desc": "Традиционный квартал ханоков между дворцами. Идти тихо: это жилой район.",
+                "maps": "37.5826,126.983 Bukchon Hanok Village"
+          },
+          "insadong": {
+                "id": "insadong",
+                "name": "Insadong",
+                "type": "route",
+                "lat": 37.574,
+                "lng": 126.985,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Insadong%20Seoul%20Korea.jpg",
+                "desc": "Керамика, сувениры, чайные, небольшие галереи и спокойная прогулка.",
+                "maps": "37.574,126.985 Insadong Seoul"
+          },
+          "ikseon": {
+                "id": "ikseon",
+                "name": "Ikseon-dong",
+                "type": "wishlist",
+                "lat": 37.5741,
+                "lng": 126.9898,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ikseon-dong%20Seoul.jpg",
+                "desc": "Узкие улочки, кафе и маленькие магазины в ханок-стиле.",
+                "maps": "37.5741,126.9898 Ikseon-dong Seoul"
+          },
+          "soha-jayeondo": {
+                "id": "soha-jayeondo",
+                "name": "Soha Salt Pond / Jayeondo Salt Bread",
+                "type": "food wishlist",
+                "lat": 37.5732,
+                "lng": 126.9898,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ikseon-dong%20Seoul.jpg",
+                "desc": "Солёный хлеб / bakery-точка в районе Ikseon-dong. Использовать как перекус, не отдельный долгий блок.",
+                "maps": "37.5732,126.9898 Soha Salt Pond Ikseondong Seoul"
+          },
+          "jang-paste": {
+                "id": "jang-paste",
+                "name": "Jang&Paste",
+                "type": "food wishlist",
+                "lat": 37.5739,
+                "lng": 126.9907,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ikseon-dong%20Seoul.jpg",
+                "desc": "Еда/кафе в Ikseon-dong, можно встроить как обед или ужин по самочувствию.",
+                "maps": "37.5739,126.9907 Jang&Paste Seoul"
+          },
+          "cheongsudang-bakery": {
+                "id": "cheongsudang-bakery",
+                "name": "Cheongsudang Bakery",
+                "type": "food wishlist reels",
+                "lat": 37.5737,
+                "lng": 126.9904,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ikseon-dong%20Seoul.jpg",
+                "desc": "Эстетичное кафе в Ikseon-dong: каменная дорожка, бамбук, фонари и десерты вроде Black Sesame Fromage Cake.",
+                "note": "Адрес: 31-9 Donhwamun-ro 11na-gil, Jongno-gu. Лучше идти как красивую кофейную паузу, не как полноценный ужин.",
+                "maps": "31-9 Donhwamun-ro 11na-gil Jongno-gu Seoul Cheongsudang Bakery"
+          },
+          "photolab-ikseon": {
+                "id": "photolab-ikseon",
+                "name": "Photolab+ Ikseon-dong",
+                "type": "wishlist reels",
+                "lat": 37.5738,
+                "lng": 126.9897,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ikseon-dong%20Seoul.jpg",
+                "desc": "Фотолаборатория/визуальная точка в Ikseon-dong, которую ты прислала. Хорошо ставить рядом с кафе и ханок-улицами.",
+                "note": "Адрес: 126-3 Ikseon-dong, Jongno-gu. Это защищённая точка из твоего списка.",
+                "maps": "126-3 Ikseon-dong Jongno-gu Seoul Photolab+"
+          },
+          "ddp": {
+                "id": "ddp",
+                "name": "Dongdaemun Design Plaza",
+                "type": "route",
+                "lat": 37.5665,
+                "lng": 127.009,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Dongdaemun%20Design%20Plaza%20Seoul%20South%20Korea.jpg",
+                "desc": "Архитектура, дизайн-магазины, вечерняя подсветка и торговые комплексы рядом.",
+                "maps": "37.5665,127.009 Dongdaemun Design Plaza"
+          },
+          "naksan": {
+                "id": "naksan",
+                "name": "Seoul City Wall Trail / Naksan Park",
+                "type": "route",
+                "lat": 37.5808,
+                "lng": 127.0076,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seoul%20City%20Wall.jpg",
+                "desc": "Прогулка по городской стене и Naksan Park. Лучше ближе к вечеру, если не жарко.",
+                "maps": "37.5808,127.0076 Seoul City Wall Trail Naksan Park"
+          },
+          "changdeokgung": {
+                "id": "changdeokgung",
+                "name": "Secret Garden Seoul / Changdeokgung",
+                "type": "must",
+                "lat": 37.5794,
+                "lng": 126.991,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Changdeokgung%20Seoul%20Korea.jpg",
+                "desc": "Дворец и Secret Garden Seoul. Проверить слот/билет на сад заранее.",
+                "note": "Secret Garden — отдельный слот/тур: забронировать заранее, не оставлять на утро посещения.",
+                "maps": "37.5794,126.991 Secret Garden Seoul Changdeokgung Palace"
+          },
+          "cafe-onion-anguk": {
+                "id": "cafe-onion-anguk",
+                "name": "Cafe Onion Anguk",
+                "type": "food wishlist",
+                "lat": 37.5797,
+                "lng": 126.9863,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bukchon%20Hanok%20Village%20Seoul%20Korea.jpg",
+                "desc": "Hanok-style Cafe Onion в традиционном доме у Anguk. Хороший завтрак перед Changdeokgung или прогулкой по Bukchon.",
+                "note": "Адрес: 5 Gyedong-gil, Jongno-gu. Это твоя новая защищённая кафе-точка.",
+                "maps": "5 Gyedong-gil Jongno-gu Seoul Cafe Onion Anguk"
+          },
+          "hoehwa-namu": {
+                "id": "hoehwa-namu",
+                "name": "Hoehwa Namu",
+                "type": "food wishlist",
+                "lat": 37.5799,
+                "lng": 126.9912,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Changdeokgung%20Seoul%20Korea.jpg",
+                "desc": "Спокойное кафе на 3 этаже с видом на Changdeokgung Palace. Удобно после Secret Garden, до Jongmyo/Ikseon-dong.",
+                "note": "Адрес: 35 Changdeokgung-gil, Jongno-gu, 3rd floor.",
+                "maps": "35 Changdeokgung-gil Jongno-gu Seoul Hoehwa Namu"
+          },
+          "jongmyo": {
+                "id": "jongmyo",
+                "name": "Jongmyo Shrine",
+                "type": "route",
+                "lat": 37.5746,
+                "lng": 126.9941,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Jongmyo%20Shrine%20Seoul%20Korea.jpg",
+                "desc": "Историческое святилище рядом с Changdeokgung, спокойная культурная точка.",
+                "maps": "37.5746,126.9941 Jongmyo Shrine"
+          },
+          "koriko": {
+                "id": "koriko",
+                "name": "Koriko Kafe",
+                "type": "wishlist reels",
+                "lat": 37.5635,
+                "lng": 126.9212,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hongdae%20Seoul.jpg",
+                "desc": "Кафе-точка из wishlist/reels рядом с Hongdae/Yeonnam.",
+                "maps": "37.5635,126.9212 Koriko Kafe Seoul"
+          },
+          "oreno-ramen": {
+                "id": "oreno-ramen",
+                "name": "Oreno Ramen",
+                "type": "food wishlist",
+                "lat": 37.5474,
+                "lng": 126.9211,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hongdae%20Seoul.jpg",
+                "desc": "Рамен-точка для обеда/ужина в западной части города.",
+                "maps": "37.5474,126.9211 Oreno Ramen Seoul"
+          },
+          "hongdae": {
+                "id": "hongdae",
+                "name": "Hongdae",
+                "type": "must",
+                "lat": 37.5563,
+                "lng": 126.9236,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hongdae%20Seoul.jpg",
+                "desc": "Шопинг, косметика, street fashion и вечерняя молодёжная атмосфера.",
+                "maps": "37.5563,126.9236 Hongdae Seoul"
+          },
+          "sinsa-bakery": {
+                "id": "sinsa-bakery",
+                "name": "Bakery в Sinsa",
+                "type": "food wishlist",
+                "lat": 37.52,
+                "lng": 127.023,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Garosu-gil%20Seoul.jpg",
+                "desc": "Завтрак/кофе перед маршрутом по Sinsa, Garosu-gil и Apgujeong.",
+                "maps": "37.52,127.023 Sinsa bakery Seoul"
+          },
+          "apgujeong-rodeo": {
+                "id": "apgujeong-rodeo",
+                "name": "Apgujeong Rodeo",
+                "type": "route",
+                "lat": 37.527,
+                "lng": 127.04,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Apgujeong%20Rodeo%20Street%20Seoul.jpg",
+                "desc": "Улица шопинга, брендов и beauty-точек в районе Gangnam.",
+                "maps": "37.527,127.04 Apgujeong Rodeo Street"
+          },
+          "tamburins": {
+                "id": "tamburins",
+                "name": "Tamburins",
+                "type": "wishlist reels",
+                "lat": 37.527,
+                "lng": 127.04,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Garosu-gil%20Seoul.jpg",
+                "desc": "Корейский beauty/retail-space, визуальная точка для маршрута по Apgujeong.",
+                "maps": "37.527,127.04 Tamburins Seoul"
+          },
+          "blue-elephant": {
+                "id": "blue-elephant",
+                "name": "Blue Elephant",
+                "type": "wishlist reels",
+                "lat": 37.527,
+                "lng": 127.04,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Garosu-gil%20Seoul.jpg",
+                "desc": "Очки/аксессуары и shopping-точка в Apgujeong.",
+                "maps": "37.527,127.04 Blue Elephant Seoul"
+          },
+          "apgujeong-sanghoe": {
+                "id": "apgujeong-sanghoe",
+                "name": "Apgujeong Sanghoe",
+                "type": "food wishlist",
+                "lat": 37.5264,
+                "lng": 127.0387,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Garosu-gil%20Seoul.jpg",
+                "desc": "Еда/кафе в Apgujeong, удобно встроить как обеденный блок.",
+                "maps": "37.5264,127.0387 Apgujeong Sanghoe Seoul"
+          },
+          "garosugil": {
+                "id": "garosugil",
+                "name": "Sinsa / Garosu-gil",
+                "type": "route",
+                "lat": 37.52,
+                "lng": 127.023,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Garosu-gil%20Seoul.jpg",
+                "desc": "Кафе, магазины, косметика и прогулка по южной части города.",
+                "maps": "37.52,127.023 Garosu-gil Seoul"
+          },
+          "leeum": {
+                "id": "leeum",
+                "name": "Leeum Museum of Art",
+                "type": "route",
+                "lat": 37.5385,
+                "lng": 126.999,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Leeum%20Samsung%20Museum%20of%20Art.jpg",
+                "desc": "Музей современного и традиционного искусства рядом с Itaewon/Hannam.",
+                "note": "Лучше заранее оформить exhibition reservation/ticket на сайте Leeum, особенно для временной выставки.",
+                "maps": "37.5385,126.999 Leeum Museum of Art"
+          },
+          "euljiro": {
+                "id": "euljiro",
+                "name": "Euljiro / Myeongdong",
+                "type": "route",
+                "lat": 37.5663,
+                "lng": 126.9915,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Myeongdong%20street%20Seoul.jpg",
+                "desc": "Центральный вечерний район рядом с отелем: можно сделать еду, магазины и прогулку.",
+                "maps": "37.5663,126.9915 Euljiro Seoul"
+          },
+          "namsan": {
+                "id": "namsan",
+                "name": "Namsan Park + Seoul Tower",
+                "type": "must",
+                "lat": 37.5512,
+                "lng": 126.9882,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/N%20Seoul%20Tower%20Seoul.jpg",
+                "desc": "Вечерний вид на город и логичное возвращение в Myeongdong.",
+                "note": "Для смотровой/канатки можно купить на месте, но на вечер и закат лучше взять билет заранее.",
+                "maps": "37.5512,126.9882 N Seoul Tower"
+          },
+          "jamsil-coffee": {
+                "id": "jamsil-coffee",
+                "name": "Jamsil coffee",
+                "type": "food wishlist",
+                "lat": 37.5131,
+                "lng": 127.1042,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lotte%20World%20Tower%20Seoul.jpg",
+                "desc": "Кофе/завтрак перед большим блоком Lotte World и Seoul Sky.",
+                "maps": "37.5131,127.1042 Jamsil cafe Seoul"
+          },
+          "antique-coffee-jamsil": {
+                "id": "antique-coffee-jamsil",
+                "name": "Antique Coffee Jamsil",
+                "type": "food wishlist",
+                "lat": 37.5107,
+                "lng": 127.1092,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Songpa%20Seoul.jpg",
+                "desc": "Flower/european-themed cafe в Jamsil/Songpa. По твоей заметке: десерты и specialty coffee Dirty and Cream.",
+                "note": "Адрес: Baekjegobun-ro 41-gil 21-16, Jamsil, Songpa-gu. Хорошо перед Seoul Sky или как десерт после Seokchon Lake.",
+                "maps": "Baekjegobun-ro 41-gil 21-16 Jamsil Songpa-gu Seoul Antique Coffee"
+          },
+          "seoulsky": {
+                "id": "seoulsky",
+                "name": "Seoul Sky / Lotte World Tower",
+                "type": "must",
+                "lat": 37.5125,
+                "lng": 127.1028,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lotte%20World%20Tower%20Seoul.jpg",
+                "desc": "Смотровая площадка в Lotte World Tower. Лучше в ясную погоду и ближе к закату.",
+                "note": "Купить билет заранее и держать план Б на случай облачности/дождя.",
+                "maps": "37.5125,127.1028 Seoul Sky Lotte World Tower"
+          },
+          "lotte-mall": {
+                "id": "lotte-mall",
+                "name": "Lotte World Mall",
+                "type": "route",
+                "lat": 37.5131,
+                "lng": 127.1042,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lotte%20World%20Mall%20Seoul.jpg",
+                "desc": "Молл рядом с башней: магазины, indoor-пауза и переходы к фуд-холлу.",
+                "maps": "37.5131,127.1042 Lotte World Mall"
+          },
+          "folk": {
+                "id": "folk",
+                "name": "Lotte World Folk Museum",
+                "type": "must",
+                "lat": 37.5111,
+                "lng": 127.0982,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lotte%20World%20Folk%20Museum.jpg",
+                "desc": "Музей внутри комплекса Lotte World — удобно без отдельного трансфера.",
+                "note": "При покупке билета Lotte World проверить, входит ли Folk Museum или нужен отдельный билет.",
+                "maps": "37.5111,127.0982 Lotte World Folk Museum Seoul"
+          },
+          "lotte-foodhall": {
+                "id": "lotte-foodhall",
+                "name": "Lotte World Mall food hall",
+                "type": "food",
+                "lat": 37.5131,
+                "lng": 127.1042,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lotte%20World%20Mall%20Seoul.jpg",
+                "desc": "Обеденный блок внутри Lotte World Mall, не отдельный длинный маршрут.",
+                "maps": "37.5131,127.1042 Lotte World Mall food court"
+          },
+          "lotteworld": {
+                "id": "lotteworld",
+                "name": "Lotte World Adventure",
+                "type": "must",
+                "lat": 37.5111,
+                "lng": 127.0982,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lotte%20World%20Magic%20Island.jpg",
+                "desc": "Парк аттракционов. Планировать как длинный блок без плотных внешних точек.",
+                "note": "Купить входной билет заранее; для выходного дня проверить Magic Pass/fast pass и время работы.",
+                "maps": "37.5111,127.0982 Lotte World Adventure Seoul"
+          },
+          "popmart-lotte": {
+                "id": "popmart-lotte",
+                "name": "POP MART / Lotte World Mall",
+                "type": "wishlist reels",
+                "lat": 37.5131,
+                "lng": 127.1042,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lotte%20World%20Mall%20Seoul.jpg",
+                "desc": "Shopping/reels-точка внутри Lotte World Mall.",
+                "maps": "37.5131,127.1042 POP MART Lotte World Mall Seoul"
+          },
+          "seokchon": {
+                "id": "seokchon",
+                "name": "Seokchon Lake",
+                "type": "route",
+                "lat": 37.5102,
+                "lng": 127.1046,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seokchon%20Lake%20Seoul.jpg",
+                "desc": "Озеро рядом с Lotte World — прогулка после indoor-блока.",
+                "maps": "37.5102,127.1046 Seokchon Lake"
+          },
+          "songridan": {
+                "id": "songridan",
+                "name": "Songridan-gil",
+                "type": "wishlist",
+                "lat": 37.5106,
+                "lng": 127.1087,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Songpa%20Seoul.jpg",
+                "desc": "Улица кафе и небольших заведений рядом с Jamsil.",
+                "maps": "37.5106,127.1087 Songridan-gil Seoul"
+          },
+          "olympicpark": {
+                "id": "olympicpark",
+                "name": "Olympic Park",
+                "type": "route",
+                "lat": 37.5208,
+                "lng": 127.1218,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Olympic%20Park%20Seoul%20Korea.jpg",
+                "desc": "Большой парк в Songpa, можно оставить как вечернюю зелёную точку.",
+                "maps": "37.5208,127.1218 Olympic Park Seoul"
+          },
+          "banpo": {
+                "id": "banpo",
+                "name": "Banpo Hangang Park",
+                "type": "must",
+                "lat": 37.5126,
+                "lng": 126.9965,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Banpo%20Bridge%20Rainbow%20Fountain.jpg",
+                "desc": "Вечер у реки Хан, мост Banpo и прогулка у воды.",
+                "maps": "37.5126,126.9965 Banpo Hangang Park"
+          },
+          "bukhansan-coffee": {
+                "id": "bukhansan-coffee",
+                "name": "Кофе перед Bukhansan",
+                "type": "food",
+                "lat": 37.6586,
+                "lng": 126.977,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bukhansan%20National%20Park%20Seoul.jpg",
+                "desc": "Быстрый кофе/завтрак перед хайком. Не задерживаться, чтобы стартовать рано.",
+                "maps": "37.6586,126.977 Bukhansan cafe Seoul"
+          },
+          "bukhansan": {
+                "id": "bukhansan",
+                "name": "Bukhansan National Park",
+                "type": "must",
+                "lat": 37.6586,
+                "lng": 126.977,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bukhansan%20National%20Park%20Seoul.jpg",
+                "desc": "Хайк в нацпарке. В жару начинать рано, брать воду и удобную обувь.",
+                "maps": "37.6586,126.977 Bukhansan National Park Seoul"
+          },
+          "cafe-1in1": {
+                "id": "cafe-1in1",
+                "name": "Cafe 1 In 1 Jan",
+                "type": "food wishlist",
+                "lat": 37.6411,
+                "lng": 126.9378,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Eunpyeong%20Hanok%20Village.jpg",
+                "desc": "Кафе в Eunpyeong Hanok Village с видом на Bukhansan. 6 этажей: 4-5 этажи 1 In 1 Sang с едой, остальные — напитки.",
+                "note": "Адрес: 534 Yeonseo-ro, Jingwan-dong, Eunpyeong-gu. Часы: 10:00-21:30, закрыто по понедельникам.",
+                "maps": "534 Yeonseo-ro Jingwan-dong Eunpyeong-gu Seoul Cafe 1 In 1 Jan"
+          },
+          "cafe-pokpo": {
+                "id": "cafe-pokpo",
+                "name": "Cafe Pokpo",
+                "type": "wishlist reels food",
+                "lat": 37.5798,
+                "lng": 126.9368,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seoul%20Korea%20cafe.jpg",
+                "desc": "Cafe Waterfall: кафе с прямым видом на искусственный водопад посреди Сеула. Ты прислала его как обязательную cafe-точку, поэтому не дублируем, а закрепляем здесь.",
+                "note": "Адрес: 262-29 Yeonhui-ro, Seodaemun-gu. Меню простое — идти ради вида и атмосферы.",
+                "maps": "262-29 Yeonhui-ro Seodaemun-gu Seoul Cafe Pokpo"
+          },
+          "mangwon": {
+                "id": "mangwon",
+                "name": "Mangwon Market",
+                "type": "food wishlist",
+                "lat": 37.5558,
+                "lng": 126.9058,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Mangwon%20Market%20Seoul.jpg",
+                "desc": "Локальный рынок для перекуса и еды без туристической перегрузки.",
+                "maps": "37.5558,126.9058 Mangwon Market Seoul"
+          },
+          "mangwon-hangang": {
+                "id": "mangwon-hangang",
+                "name": "Mangwon Hangang Park",
+                "type": "route",
+                "lat": 37.555,
+                "lng": 126.8956,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Han%20River%20Seoul.jpg",
+                "desc": "Парк у реки рядом с Mangwon, хороший переход к спокойному вечеру.",
+                "maps": "37.555,126.8956 Mangwon Hangang Park"
+          },
+          "yeonnam": {
+                "id": "yeonnam",
+                "name": "Yeonnam-dong",
+                "type": "wishlist reels",
+                "lat": 37.5628,
+                "lng": 126.9235,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Yeonnam-dong%20Seoul.jpg",
+                "desc": "Кафе, маленькие бренды и прогулка рядом с Hongdae.",
+                "maps": "37.5628,126.9235 Yeonnam-dong Seoul"
+          },
+          "nmk": {
+                "id": "nmk",
+                "name": "National Museum of Korea",
+                "type": "must",
+                "lat": 37.5238,
+                "lng": 126.9804,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/National%20Museum%20of%20Korea%20Seoul.jpg",
+                "desc": "Большой музей Кореи. Хорошо ставить в дневной жаркий блок.",
+                "maps": "37.5238,126.9804 National Museum of Korea"
+          },
+          "itaewon": {
+                "id": "itaewon",
+                "name": "Itaewon",
+                "type": "route",
+                "lat": 37.5345,
+                "lng": 126.9946,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Itaewon%20Seoul.jpg",
+                "desc": "Международный район с кафе, барами и едой.",
+                "maps": "37.5345,126.9946 Itaewon Seoul"
+          },
+          "haebangchon": {
+                "id": "haebangchon",
+                "name": "Haebangchon walk",
+                "type": "must",
+                "lat": 37.5415,
+                "lng": 126.9873,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Haebangchon%20Seoul.jpg",
+                "desc": "Must-do район у Намсана: виды, кафе, маленькие бары и вечерняя атмосфера.",
+                "maps": "37.5415,126.9873 Haebangchon Seoul"
+          },
+          "thehyundai": {
+                "id": "thehyundai",
+                "name": "The Hyundai Seoul",
+                "type": "wishlist reels",
+                "lat": 37.5259,
+                "lng": 126.9284,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/The%20Hyundai%20Seoul.jpg",
+                "desc": "Молл, фудкорт, pop-ups и красивые retail-зоны рядом с Yeouido.",
+                "maps": "37.5259,126.9284 The Hyundai Seoul"
+          },
+          "pompidou-hanwha": {
+                "id": "pompidou-hanwha",
+                "name": "The Cubists · Centre Pompidou Hanwha Seoul",
+                "type": "must wishlist",
+                "lat": 37.5196,
+                "lng": 126.9402,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Yeouido%20Seoul.jpg",
+                "desc": "Выставка The Cubists: Inventing Modern Vision в Centre Pompidou Hanwha Seoul, Yeouido. Даты: 4 июня — 4 октября 2026.",
+                "note": "Временная выставка: лучше купить/забронировать билет заранее и проверить слот перед Yeouido-днём.",
+                "maps": "Centre Pompidou Hanwha Seoul Yeouido The Cubists Inventing Modern Vision"
+          },
+          "popmart-myeongdong": {
+                "id": "popmart-myeongdong",
+                "name": "POP MART Myeongdong",
+                "type": "wishlist reels",
+                "lat": 37.5638,
+                "lng": 126.985,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Myeongdong%20street%20Seoul.jpg",
+                "desc": "Финальная shopping/reels-точка рядом с отелем.",
+                "maps": "37.5638,126.985 POP MART Myeongdong Seoul"
+          },
+          "hongdae-yeonnam-popups": {
+                "id": "hongdae-yeonnam-popups",
+                "name": "Hongdae / Yeonnam pop-ups",
+                "type": "wishlist reels",
+                "lat": 37.5563,
+                "lng": 126.9236,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hongdae%20Seoul.jpg",
+                "desc": "Финальный блок шопинга и pop-up точек в Hongdae/Yeonnam.",
+                "maps": "37.5563,126.9236 Hongdae Seoul shopping pop up stores"
+          },
+          "jayeondo": {
+                "id": "jayeondo",
+                "name": "Jayeondo Salt Bread",
+                "type": "food wishlist",
+                "lat": 37.5726,
+                "lng": 126.9892,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ikseon-dong%20Seoul.jpg",
+                "desc": "Salt bread-точка для перекуса в финальный день.",
+                "maps": "37.5726,126.9892 Jayeondo Salt Bread Seoul"
+          },
+          "london-bagel-museum": {"id":"london-bagel-museum","name":"London Bagel Museum","type":"food wishlist reels","lat":37.5797,"lng":126.9867,"image":"/Users/sheptbog/Documents/Codex/2026-05-30/files-mentioned-by-the-user-2026/seoul-route-assets/london-bagel-museum.jpg","desc":"Популярная bakery-точка из твоего скрина: bagels, sandwiches и визуальный интерьер. Логично ставить в Anguk/Bukchon-день.","note":"Добавлено из твоего Instagram-скрина. Филиал лучше проверить в день поездки по карте и очереди.","maps":"London Bagel Museum Anguk Seoul"},
+          "artist-bakery": {"id":"artist-bakery","name":"Artist Bakery","type":"food wishlist reels","lat":37.5782,"lng":126.9869,"image":"/Users/sheptbog/Documents/Codex/2026-05-30/files-mentioned-by-the-user-2026/seoul-route-assets/artist-bakery.jpg","desc":"Bakery-точка из твоего скрина: витрина с выпечкой, сэндвичи и кофе. Хорошо объединяется с Anguk/Bukchon.","note":"Добавлено из твоего Instagram-скрина; не удалять без согласования.","maps":"Artist Bakery Anguk Seoul"},
+          "dotori": {"id":"dotori","name":"Dotori","type":"food wishlist reels","lat":37.5789,"lng":126.9862,"image":"/Users/sheptbog/Documents/Codex/2026-05-30/files-mentioned-by-the-user-2026/seoul-route-assets/dotori.jpg","desc":"Атмосферная bakery/cafe-точка из твоего скрина с голубым фасадом и выпечкой. Ставим в Anguk/Jongno cafe crawl.","note":"Добавлено из твоего Instagram-скрина; точный филиал проверить по карте перед выходом.","maps":"Dotori Seoul cafe"},
+          "curve-hill": {"id":"curve-hill","name":"Curve Hill Brunch Cafe","type":"food wishlist reels","image":"/Users/sheptbog/Documents/Codex/2026-05-30/files-mentioned-by-the-user-2026/seoul-route-assets/curve-hill.jpg","desc":"Brunch cafe из твоего скрина: авокадо, яйца, паста и открытая терраса. Добавлено как защищённая cafe-точка.","note":"По скрину нет адреса/филиала, поэтому ссылка на карты сделана поиском по названию.","maps":"Curve Hill Brunch Cafe Seoul"},
+          "o-bagel": {"id":"o-bagel","name":"O Bagel","type":"food wishlist reels","image":"/Users/sheptbog/Documents/Codex/2026-05-30/files-mentioned-by-the-user-2026/seoul-route-assets/o-bagel.jpg","desc":"Bagel/sandwich/coffee-точка из твоего скрина с красным фасадом. Хорошо оставить на финальный cafe/shopping день.","note":"По скрину нет адреса/филиала, поэтому ссылка на карты сделана поиском по названию.","maps":"O Bagel Seoul"},
+          "studio-ghibli-collection": {
+                "id": "studio-ghibli-collection",
+                "name": "Studio Ghibli Collection",
+                "type": "shopping wishlist",
+                "lat": 37.5131,
+                "lng": 127.1042,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lotte%20World%20Mall%20Seoul.jpg",
+                "desc": "Магазин с мерчем Studio Ghibli внутри Lotte World Mall. Органично добавлен в Jamsil-день рядом с Seoul Sky и Lotte World.",
+                "maps": "Studio Ghibli Collection Lotte World Mall Seoul"
+          },
+          "haebangchon-sinheung-market": {
+                "id": "haebangchon-sinheung-market",
+                "name": "Haebangchon Sinheung Market",
+                "type": "must wishlist",
+                "lat": 37.5415,
+                "lng": 126.9873,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Haebangchon%2C%20Seoul.jpg",
+                "desc": "Конкретная saved-точка внутри Haebangchon: маленькие улицы, кафе, бары и локальная атмосфера над Itaewon.",
+                "maps": "Haebangchon Sinheung Market Seoul"
+          },
+          "irin-iljan": {
+                "id": "irin-iljan",
+                "name": "Irin Iljan",
+                "type": "food wishlist",
+                "lat": 37.6411,
+                "lng": 126.9378,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Eunpyeong%20Hanok%20Village%20Seoul.jpg",
+                "desc": "Кафе в Eunpyeong, которое хорошо ложится к Cafe 1 In 1 Jan и виду на Bukhansan.",
+                "maps": "Irin Iljan Eunpyeong Seoul"
+          },
+          "banpo-rainbow-fountain": {
+                "id": "banpo-rainbow-fountain",
+                "name": "Banpo Bridge Moonlight Rainbow Fountain",
+                "type": "must wishlist",
+                "lat": 37.5126,
+                "lng": 126.9965,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Banpo%20Bridge%20Rainbow%20Fountain.jpg",
+                "desc": "Вечерний фонтан на Banpo Bridge. Встроен отдельно, чтобы не потерять его внутри общего Han River/Banpo блока.",
+                "maps": "Banpo Bridge Moonlight Rainbow Fountain Seoul"
+          },
+          "yoonseul-malli": {
+                "id": "yoonseul-malli",
+                "name": "Yoonseul: Malli-dong Reflects Seoul",
+                "type": "route wishlist",
+                "lat": 37.5562,
+                "lng": 126.9686,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seoul%20Station%20front.jpg",
+                "desc": "Небольшая reflective/photo-точка рядом с Seoul Station. Хорошо подходит в день прилёта как короткая остановка по дороге к отелю.",
+                "maps": "Yoonseul Malli-dong Reflects Seoul"
+          },
+          "bongeunsa-temple": {
+                "id": "bongeunsa-temple",
+                "name": "Bongeunsa Temple",
+                "type": "must wishlist",
+                "lat": 37.515,
+                "lng": 127.057,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bongeunsa%20Temple%20Seoul.jpg",
+                "desc": "Буддийский храм рядом с COEX. Добавлен в Seongsu/COEX день как спокойная пауза перед вечерним mall-блоком.",
+                "maps": "Bongeunsa Temple Seoul"
+          },
+          "gangnam-style-sculpture": {
+                "id": "gangnam-style-sculpture",
+                "name": "Gangnam Style Sculpture",
+                "type": "route wishlist",
+                "lat": 37.5107,
+                "lng": 127.0606,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Gangnam%20Style%20sculpture.jpg",
+                "desc": "Быстрая фото-точка у COEX. Не основной must-do, но удобно забрать по пути, если уже рядом.",
+                "maps": "Gangnam Style Sculpture Seoul"
+          },
+          "seongsu-saved-shops": {
+                "id": "seongsu-saved-shops",
+                "name": "Seongsu saved shops",
+                "type": "shopping wishlist reels",
+                "lat": 37.5446,
+                "lng": 127.0559,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seongsu-dong%2C%20Seoul.jpg",
+                "desc": "Кластер из сохранённых точек Seongsu: Matin Kim Flagship Store, SAMO ONDOH, Adidas Originals Flagship Seongsu, Miffy Store, Dalim Bread, POINTTWOFIVE.SECOND, Mediqube Seongsu и SUN LOVE links Seongsu.",
+                "maps": "Matin Kim Flagship Store Seongsu Seoul"
+          },
+          "dosan-cheongdam-shopping": {
+                "id": "dosan-cheongdam-shopping",
+                "name": "Dosan / Cheongdam shopping",
+                "type": "shopping wishlist",
+                "lat": 37.5258,
+                "lng": 127.0396,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Apgujeong%20Rodeo%20Street.jpg",
+                "desc": "Luxury/fashion-кластер из скринов: Alo Dosan Flagship Store, Miu Miu Korea Seoul Cheongdam и Miu Miu Hyundai как optional shopping рядом с Apgujeong.",
+                "maps": "Alo Dosan Flagship Store Seoul"
+          },
+          "hongdae-fun-cafe-cluster": {
+                "id": "hongdae-fun-cafe-cluster",
+                "name": "Hongdae fun cafes + shops",
+                "type": "food shopping wishlist reels",
+                "lat": 37.5563,
+                "lng": 126.9236,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hongdae%20Seoul.jpg",
+                "desc": "Кластер для вечернего Hongdae: TRIBE Souffle & Coffee, Thanks Nature Cafe, Genshin Impact Cafe, FunnyLand Donggyo-dong, Acorn Caricature, MINI SO и Donggyo-ro 22-gil.",
+                "maps": "TRIBE Souffle Coffee Hongdae Seoul"
+          },
+          "jongno-culture-extras": {
+                "id": "jongno-culture-extras",
+                "name": "Jongno culture extras",
+                "type": "museum attractions wishlist",
+                "lat": 37.576,
+                "lng": 126.986,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Jogyesa%20Temple%20Seoul.jpg",
+                "desc": "Культурный запас вокруг Jongno: National Museum of Korean Contemporary History, Changgyeonggung Palace, Jogyesa Temple, Nam June Paik Memorial House, Royal Guard Ceremony у Deoksugung и Oreno Ramen Insa.",
+                "maps": "National Museum of Korean Contemporary History Seoul"
+          },
+          "myeongdong-shopping-extras": {
+                "id": "myeongdong-shopping-extras",
+                "name": "Myeongdong shopping extras",
+                "type": "shopping wishlist",
+                "lat": 37.5638,
+                "lng": 126.985,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Myeongdong%20street%20Seoul.jpg",
+                "desc": "Финальный лёгкий shopping-кластер рядом с отелем: OLIVE YOUNG Myeongdong Global, LINE FRIENDS SQUARE Myeongdong, Apple Myeongdong, UNIQLO Myeongdong и MINI SO.",
+                "maps": "Apple Myeongdong UNIQLO Myeongdong Seoul"
+          },
+          "ongo-old-things": {
+                "id": "ongo-old-things",
+                "name": "ONGO / Old Things Never Die",
+                "type": "shopping wishlist",
+                "lat": 37.5619,
+                "lng": 126.9992,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Myeongdong%20street%20Seoul.jpg",
+                "desc": "Корейский headwear/accessory бренд Old Things Never Die; ONGO. На сайте указан адрес в Jung-gu: Toegye-ro 272, Adora Tower 606. Похоже на бренд/онлайн-магазин, поэтому перед поездкой проверить, можно ли прийти офлайн.",
+                "note": "Официальный сайт: oldthingsneverdie.com. Если офлайн-визит не подтверждается, оставить как онлайн/бренд-точку для заказа или поиска stockists.",
+                "maps": "서울 중구 퇴계로 272 아도라타워 606호 ONGO Old Things Never Die"
+          },
+          "amore-seongsu": {
+                "id": "amore-seongsu",
+                "name": "AMORE Seongsu",
+                "type": "shopping beauty wishlist",
+                "lat": 37.5448,
+                "lng": 127.0572,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seongsu-dong%2C%20Seoul.jpg",
+                "desc": "Beauty/brand-space из документа: удобно поставить внутрь Seongsu-дня между pop-ups и обедом. Закрыт по понедельникам, но наш Seongsu-день стоит во вторник.",
+                "maps": "AMORE Seongsu 7 Achasan-ro 11-gil Seoul"
+          },
+          "seongsu-food-backups": {
+                "id": "seongsu-food-backups",
+                "name": "Seongsu food backups",
+                "type": "food wishlist",
+                "lat": 37.5438,
+                "lng": 127.0564,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seongsu-dong%2C%20Seoul.jpg",
+                "desc": "Запасные точки еды из документа в Seongsu: Jayeondo Salt Bread Seongsu, Beton/Betong и Seongsu Darak. MILS из документа закрыт по вторникам, поэтому для нашего Seongsu-дня держать его только если часы изменятся.",
+                "maps": "Jayeondo Salt Bread Seongsu Beton Seongsu Darak MILS Seoul"
+          },
+          "seosulla-gil": {
+                "id": "seosulla-gil",
+                "name": "Seosulla-gil",
+                "type": "must wishlist",
+                "lat": 37.5748,
+                "lng": 126.9946,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Jongmyo%20Shrine%20Seoul.jpg",
+                "desc": "Улица вдоль каменной стены Jongmyo: hanok cafes, wine bars и очень красивый вечерний переход между Insadong/Ikseon и DDP.",
+                "maps": "Seosulla-gil Jongno Seoul"
+          },
+          "museum-kimchikan": {
+                "id": "museum-kimchikan",
+                "name": "Museum Kimchikan",
+                "type": "museum food wishlist",
+                "lat": 37.5745,
+                "lng": 126.9853,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Insadong%20Seoul.jpg",
+                "desc": "Небольшой indoor-музей про кимчи в Insadong. Хорошая короткая пауза в жару или дождь. Закрыт по понедельникам.",
+                "maps": "Museum Kimchikan 35-4 Insadong-gil Seoul"
+          },
+          "gwangjang-market": {
+                "id": "gwangjang-market",
+                "name": "Gwangjang Market",
+                "type": "food market wishlist",
+                "lat": 37.5701,
+                "lng": 126.9996,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Gwangjang%20Market%20Seoul.jpg",
+                "desc": "Классический рынок street food: можно использовать как ужин/перекус перед DDP или как замену ресторану, если захочется рынка.",
+                "maps": "Gwangjang Market 88 Cheonggyecheon-ro Seoul"
+          },
+          "namdaemun-market": {
+                "id": "namdaemun-market",
+                "name": "Namdaemun Market",
+                "type": "market shopping wishlist",
+                "lat": 37.5592,
+                "lng": 126.9777,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Namdaemun%20Market%20Seoul.jpg",
+                "desc": "Большой рынок рядом с Myeongdong: удобно добавить в финальный день для мелких покупок, сувениров и street food.",
+                "maps": "Namdaemun Market 21 Namdaemunsijang 4-gil Seoul"
+          },
+          "namsangol-hanok": {
+                "id": "namsangol-hanok",
+                "name": "Namsangol Hanok Village",
+                "type": "culture wishlist",
+                "lat": 37.5593,
+                "lng": 126.9942,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Namsangol%20Hanok%20Village%20Seoul.jpg",
+                "desc": "Бесплатная hanok-деревня у Namsan. Логичный короткий cultural stop перед N Seoul Tower, если есть силы.",
+                "maps": "Namsangol Hanok Village 28 Toegye-ro 34-gil Seoul"
+          },
+          "semoca": {
+                "id": "semoca",
+                "name": "Seoul Museum of Craft Art",
+                "type": "museum wishlist",
+                "lat": 37.5767,
+                "lng": 126.9837,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seoul%20Museum%20of%20Craft%20Art.jpg",
+                "desc": "SeMoCA: бесплатный музей ремесла рядом с Anguk/Insadong. Хороший indoor-блок перед Secret Garden или вместо части прогулки в дождь.",
+                "maps": "Seoul Museum of Craft Art 4 Yulgok-ro 3-gil Seoul"
+          },
+          "hongdae-otaku-kpop": {
+                "id": "hongdae-otaku-kpop",
+                "name": "Hongdae otaku / K-pop shops",
+                "type": "shopping kpop wishlist",
+                "lat": 37.5572,
+                "lng": 126.9244,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hongdae%20Seoul.jpg",
+                "desc": "Кластер из документа: Animate Hongdae, ANIPLUS Seoul Hapjeong и WithMuu AK Plaza Hongdae. Лучше держать как flexible shopping-блок.",
+                "maps": "Animate Hongdae ANIPLUS Hapjeong WithMuu AK Plaza Hongdae Seoul"
+          },
+          "hikr-lol-kculture": {
+                "id": "hikr-lol-kculture",
+                "name": "HiKR Ground + LoL Park",
+                "type": "culture kpop wishlist",
+                "lat": 37.5688,
+                "lng": 126.9842,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cheonggyecheon%20stream%20Seoul.jpg",
+                "desc": "K-culture indoor backup в центре: HiKR Ground у Cheonggyecheon и LoL Park в Gran Seoul. Korea Beauty Festival из документа заканчивается 19 июля, поэтому в маршрут внесён именно обычный HiKR/LoL-блок.",
+                "maps": "HiKR Ground LoL Park Gran Seoul Seoul"
+          },
+          "ttukseom-hangang": {
+                "id": "ttukseom-hangang",
+                "name": "Ttukseom Hangang Park / pool",
+                "type": "river summer wishlist",
+                "lat": 37.5296,
+                "lng": 127.0715,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ttukseom%20Hangang%20Park.jpg",
+                "desc": "Летняя Han River-точка рядом с Seongsu/Konkuk: парк, ramyun/chicken и бассейн в сезон 19 июня — 30 августа.",
+                "maps": "Ttukseom Hangang Park pool Seoul"
+          },
+          "final-bbq": {
+                "id": "final-bbq",
+                "name": "Финальный BBQ",
+                "type": "food",
+                "lat": 37.5665,
+                "lng": 126.978,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Korean%20barbecue.jpg",
+                "desc": "Финальный ужин корейского BBQ перед последним вечерним маршрутом.",
+                "maps": "37.5665,126.978 Korean BBQ Seoul"
+          },
+          "yeouido-hangang": {
+                "id": "yeouido-hangang",
+                "name": "Yeouido Hangang Park",
+                "type": "must",
+                "lat": 37.528,
+                "lng": 126.934,
+                "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Yeouido%20Hangang%20Park%20Seoul.jpg",
+                "desc": "Финальный вечер у реки Хан: прогулка, пикник или просто спокойный вид на воду.",
+                "maps": "37.528,126.934 Yeouido Hangang Park"
+          }
+    };
+
+    const WIKI_TITLES = {
+          "g2-hotel": "Myeong-dong",
+          "docs-svo": "Sheremetyevo International Airport",
+          "svo": "Sheremetyevo International Airport",
+          "guangzhou": "Guangzhou Baiyun International Airport",
+          "beijing": "Beijing Capital International Airport",
+          "icn": "Incheon International Airport",
+          "seoul-station": "Seoul Station",
+          "myeongdong": "Myeong-dong",
+          "cheonggyecheon": "Cheonggyecheon",
+          "cafe-onion-seongsu": "Seongsu-dong",
+          "haus-nowhere-seongsu": "Seongsu-dong",
+          "oh-meal-seongsu": "Seongsu-dong",
+          "musinsa-oimu": "Seongsu-dong",
+          "5to7-seongsu": "Seongsu-dong",
+          "seoulforest": "Seoul Forest",
+          "coex": "Starfield COEX Mall",
+          "hanriver-banpo": "Banpo Bridge",
+          "hanbok-rental": "Gyeongbokgung",
+          "gyeongbokgung": "Gyeongbokgung",
+          "bukchon": "Bukchon Hanok Village",
+          "insadong": "Insa-dong",
+          "ikseon": "Ikseon-dong",
+          "soha-jayeondo": "Ikseon-dong",
+          "jang-paste": "Ikseon-dong",
+          "ddp": "Dongdaemun Design Plaza",
+          "naksan": "Seoul City Wall",
+          "changdeokgung": "Changdeokgung",
+          "jongmyo": "Jongmyo",
+          "koriko": "Hongdae, Seoul",
+          "oreno-ramen": "Hongdae, Seoul",
+          "hongdae": "Hongdae, Seoul",
+          "sinsa-bakery": "Garosu-gil",
+          "apgujeong-rodeo": "Apgujeong-dong",
+          "tamburins": "Garosu-gil",
+          "blue-elephant": "Garosu-gil",
+          "apgujeong-sanghoe": "Apgujeong-dong",
+          "garosugil": "Garosu-gil",
+          "leeum": "Leeum Museum of Art",
+          "euljiro": "Euljiro",
+          "namsan": "N Seoul Tower",
+          "jamsil-coffee": "Jamsil-dong",
+          "seoulsky": "Lotte World Tower",
+          "lotte-mall": "Lotte World Mall",
+          "folk": "Lotte World Folk Museum",
+          "lotte-foodhall": "Lotte World Mall",
+          "lotteworld": "Lotte World",
+          "popmart-lotte": "Lotte World Mall",
+          "seokchon": "Seokchon Lake",
+          "songridan": "Songpa District",
+          "olympicpark": "Olympic Park, Seoul",
+          "banpo": "Banpo Bridge",
+          "bukhansan-coffee": "Bukhansan",
+          "bukhansan": "Bukhansan",
+          "cafe-pokpo": "Seoul",
+          "mangwon": "Mangwon Market",
+          "mangwon-hangang": "Han River (Korea)",
+          "yeonnam": "Yeonnam-dong",
+          "nmk": "National Museum of Korea",
+          "itaewon": "Itaewon",
+          "haebangchon": "Haebangchon",
+          "thehyundai": "The Hyundai Seoul",
+          "popmart-myeongdong": "Myeong-dong",
+          "hongdae-yeonnam-popups": "Hongdae, Seoul",
+          "jayeondo": "Ikseon-dong",
+          "final-bbq": "Korean barbecue",
+          "yeouido-hangang": "Yeouido Hangang Park"
+    };;
+
+    const LOCAL_PLACEHOLDER = name => `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f7f5"/><stop offset="0.46" stop-color="#dfe9ff"/><stop offset="1" stop-color="#ffd9ec"/></linearGradient></defs><rect width="900" height="1200" fill="url(#g)"/><circle cx="705" cy="190" r="140" fill="#ffffff" opacity=".42"/><circle cx="150" cy="980" r="220" fill="#ffffff" opacity=".28"/><text x="64" y="860" font-family="Inter, Arial, sans-serif" font-size="78" font-weight="900" fill="#111111">${name.replace(/&/g,'&amp;')}</text><text x="64" y="940" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="800" fill="#555555">Seoul route photo fallback</text></svg>`)}`;
+
+    Object.entries(WIKI_TITLES).forEach(([id,title]) => {
+      const p = id === 'g2-hotel' ? HOTEL : places[id];
+      if(p) p.wikiTitle = title;
+    });
+
+    const imageCache = new Map();
+    const failedImageIds = new Set();
+    function idsInDay(day){ return [...new Set([day.hero, ...day.stops.map(s=>s[1])])]; }
+    async function fetchWikipediaImage(title){
+      if(!title) return null;
+      if(imageCache.has(title)) return imageCache.get(title);
+      const endpoint = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+      try{
+        const res = await fetch(endpoint, {headers:{accept:'application/json'}});
+        if(!res.ok) throw new Error('wiki image not found');
+        const data = await res.json();
+        const source = data?.originalimage?.source || data?.thumbnail?.source || null;
+        imageCache.set(title, source);
+        return source;
+      }catch(err){
+        imageCache.set(title, null);
+        return null;
+      }
+    }
+    async function hydrateImages(ids, shouldRerender=true){
+      const unique = [...new Set(ids)].filter(Boolean);
+      let changed = false;
+      await Promise.all(unique.map(async id => {
+        if(failedImageIds.has(id)) return;
+        const place = getPlace(id);
+        if(!place || place.photoReady) return;
+        const url = await fetchWikipediaImage(place.wikiTitle || place.maps || place.name);
+        if(url){
+          place.image = url;
+          place.photoReady = true;
+          place.imageSource = 'Wikipedia / Wikimedia';
+          changed = true;
+        }else{
+          place.image = place.image || LOCAL_PLACEHOLDER(place.name);
+          failedImageIds.add(id);
+        }
+      }));
+      if(changed && shouldRerender){ renderAllPlaces(); renderApp(false); }
+    }
+    function hydrateImagesForDay(day){ hydrateImages(idsInDay(day)); }
+    function warmAllImages(){ const allIds=[...new Set(['g2-hotel',...dayData.flatMap(d=>d.stops.map(s=>s[1])), ...dayData.map(d=>d.hero)])]; hydrateImages(allIds, false).then(()=>{ renderAllPlaces(); renderApp(false); }); }
+
+    const P = id => places[id] || HOTEL;
+    const dayData = [
+          {
+                "id": "d19",
+                "date": "19 июля, воскресенье",
+                "short": "19",
+                "title": "Вылет · Москва → пересадка",
+                "mode": "перелёт",
+                "hero": "svo",
+                "intro": "Старт поездки: документы, багаж, SVO, перелёт и пересадка через Гуанчжоу в сторону Сеула.",
+                "notes": [
+                      "Для SVO, Гуанчжоу и ICN показываем “перелёт / пересадка”, без городского метро или такси между странами.",
+                      "Перед выездом проверить паспорта, билеты, страховку, брони, eSIM и банковские карты."
+                ],
+                "stops": [
+                      [
+                            "15:00",
+                            "docs-svo",
+                            "Документы и багаж / SVO",
+                            "перелёт / пересадка"
+                      ],
+                      [
+                            "17:00",
+                            "svo",
+                            "SVO, Москва",
+                            "перелёт / пересадка"
+                      ],
+                      [
+                            "23:30",
+                            "guangzhou",
+                            "Гуанчжоу · транзит",
+                            "перелёт / пересадка"
+                      ],
+                      [
+                            "след. день",
+                            "icn",
+                            "ICN, Сеул",
+                            "перелёт / пересадка"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак дома / перед дорогой",
+                            "До выезда в аэропорт."
+                      ],
+                      [
+                            "14:30",
+                            "Обед перед аэропортом",
+                            "Оставить запас времени."
+                      ],
+                      [
+                            "19:00",
+                            "Ужин в аэропорту / самолёте",
+                            "Не городская точка."
+                      ]
+                ]
+          },
+          {
+                "id": "d20",
+                "date": "20 июля, понедельник",
+                "short": "20",
+                "title": "Прилет · Myeongdong",
+                "mode": "лёгкий центр",
+                "hero": "myeongdong",
+                "intro": "Прилёт в ICN, дорога через Seoul Station, заселение в G2 Hotel Myeongdong и мягкая вечерняя прогулка.",
+                "notes": [
+                      "Первый день не перегружать: заселиться, купить/проверить T-money, воду и связь.",
+                      "Если сил мало — оставить только Myeongdong и вернуться в отель раньше."
+                ],
+                "stops": [
+                      [
+                            "12:30",
+                            "icn",
+                            "Incheon International Airport",
+                            "AREX / такси до Seoul Station"
+                      ],
+                      [
+                            "14:30",
+                            "seoul-station",
+                            "Seoul Station",
+                            "метро / такси до Myeongdong"
+                      ],
+                      [
+                            "15:10",
+                            "yoonseul-malli",
+                            "Yoonseul: Malli-dong Reflects Seoul",
+                            "пешком / такси"
+                      ],
+                      [
+                            "16:00",
+                            "g2-hotel",
+                            "G2 Hotel Myeongdong",
+                            "пешком"
+                      ],
+                      [
+                            "18:00",
+                            "myeongdong",
+                            "Myeongdong",
+                            "пешком"
+                      ],
+                      [
+                            "20:30",
+                            "cheonggyecheon",
+                            "Cheonggyecheon Stream",
+                            "пешком / метро до отеля"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак в самолёте / аэропорту",
+                            "Перелётный завтрак."
+                      ],
+                      [
+                            "14:30",
+                            "Обед: Seoul Station / по дороге в центр",
+                            "После прилёта, без отдельной карточки."
+                      ],
+                      [
+                            "18:30",
+                            "Ужин: Myeongdong street food",
+                            "Точка уже есть в маршруте."
+                      ]
+                ]
+          },
+          {
+                "id": "d21",
+                "date": "21 июля, вторник",
+                "short": "21",
+                "title": "Seongsu · COEX · Han River",
+                "mode": "pop-ups + река",
+                "hero": "haus-nowhere-seongsu",
+                "intro": "Маршрут по Seongsu pop-ups и магазинам, затем Seoul Forest, COEX/Starfield Library и вечер у Han River.",
+                "notes": [
+                      "Seongsu pop-ups могут меняться — оставить время на спонтанные точки.",
+                      "Вечером у Han River выбирать формат по погоде: велосипед, прогулка или речной трамвайчик."
+                ],
+                "stops": [
+                      [
+                            "09:30",
+                            "g2-hotel",
+                            "G2 Hotel Myeongdong",
+                            "метро до Seongsu"
+                      ],
+                      [
+                            "10:30",
+                            "cafe-onion-seongsu",
+                            "Cafe Onion Seongsu",
+                            "пешком"
+                      ],
+                      [
+                            "11:30",
+                            "haus-nowhere-seongsu",
+                            "HAUS NOWHERE + Seongsu pop-ups",
+                            "пешком"
+                      ],
+                      [
+                            "12:15",
+                            "seongsu-saved-shops",
+                            "Seongsu saved shops",
+                            "пешком"
+                      ],
+                      [
+                            "13:00",
+                            "amore-seongsu",
+                            "AMORE Seongsu",
+                            "пешком"
+                      ],
+                      [
+                            "14:00",
+                            "oh-meal-seongsu",
+                            "Oh MeaL Seongsu",
+                            "пешком"
+                      ],
+                      [
+                            "14:45",
+                            "seongsu-food-backups",
+                            "Seongsu food backups",
+                            "пешком / запасной вариант"
+                      ],
+                      [
+                            "15:30",
+                            "musinsa-oimu",
+                            "Musinsa Seongsu + OIMU",
+                            "пешком"
+                      ],
+                      [
+                            "16:45",
+                            "5to7-seongsu",
+                            "5TO7 Seongsu",
+                            "пешком / такси"
+                      ],
+                      [
+                            "17:30",
+                            "seoulforest",
+                            "Seoul Forest",
+                            "метро / такси"
+                      ],
+                      [
+                            "18:05",
+                            "ttukseom-hangang",
+                            "Ttukseom Hangang Park / pool",
+                            "метро / такси"
+                      ],
+                      [
+                            "18:50",
+                            "bongeunsa-temple",
+                            "Bongeunsa Temple",
+                            "метро / такси"
+                      ],
+                      [
+                            "19:15",
+                            "gangnam-style-sculpture",
+                            "Gangnam Style Sculpture",
+                            "пешком"
+                      ],
+                      [
+                            "19:30",
+                            "coex",
+                            "COEX + Starfield Library",
+                            "метро / такси"
+                      ],
+                      [
+                            "21:30",
+                            "hanriver-banpo",
+                            "Han River bike / river tram",
+                            "речной трамвайчик / велосипед / такси"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак: Cafe Onion Seongsu",
+                            "Еда отмечена в маршруте."
+                      ],
+                      [
+                            "14:00",
+                            "Обед: Oh MeaL Seongsu",
+                            "Еда отмечена в маршруте."
+                      ],
+                      [
+                            "19:30",
+                            "Ужин: COEX / Han River",
+                            "После активностей Seongsu."
+                      ]
+                ]
+          },
+          {
+                "id": "d22",
+                "date": "22 июля, среда",
+                "short": "22",
+                "title": "Дворцы · ханоки · рынок",
+                "mode": "север центра",
+                "hero": "gyeongbokgung",
+                "intro": "Hanbok rental, Gyeongbokgung, Bukchon, Anguk bakery crawl, Museum Kimchikan, Seosulla-gil, Ikseon-dong, Photolab+, Cheongsudang, Gwangjang Market и вечерний DDP/Naksan.",
+                "notes": [
+                      "Ханбок лучше брать утром рядом с дворцом.",
+                      "Anguk/Bukchon усилен твоими cafe-точками: London Bagel Museum, Artist Bakery, Dotori, Photolab+ и Cheongsudang Bakery.",
+                      "Museum Kimchikan, Seosulla-gil и Gwangjang Market добавлены из нового документа как indoor/вечерние Jongno-точки.",
+                      "Naksan Park оставить по силам: если жарко или устали, сократить вечерний блок."
+                ],
+                "stops": [
+                      [
+                            "09:00",
+                            "hanbok-rental",
+                            "Hanbok rental near Gyeongbokgung",
+                            "пешком"
+                      ],
+                      [
+                            "10:00",
+                            "gyeongbokgung",
+                            "Gyeongbokgung Palace",
+                            "пешком"
+                      ],
+                      [
+                            "12:30",
+                            "bukchon",
+                            "Bukchon Hanok Village",
+                            "пешком"
+                      ],
+                      ["13:15","london-bagel-museum","London Bagel Museum","пешком"],
+                      ["13:50","artist-bakery","Artist Bakery","пешком"],
+                      ["14:25","dotori","Dotori","пешком"],
+                      [
+                            "15:00",
+                            "insadong",
+                            "Insadong",
+                            "пешком"
+                      ],
+                      [
+                            "15:30",
+                            "museum-kimchikan",
+                            "Museum Kimchikan",
+                            "пешком"
+                      ],
+                      [
+                            "16:00",
+                            "seosulla-gil",
+                            "Seosulla-gil",
+                            "пешком"
+                      ],
+                      [
+                            "16:35",
+                            "ikseon",
+                            "Ikseon-dong",
+                            "пешком"
+                      ],
+                      ["17:00","cheongsudang-bakery","Cheongsudang Bakery","пешком"],
+                      ["17:25","photolab-ikseon","Photolab+ Ikseon-dong","пешком"],
+                      [
+                            "17:50",
+                            "soha-jayeondo",
+                            "Soha Salt Pond / Jayeondo Salt Bread",
+                            "пешком"
+                      ],
+                      [
+                            "18:30",
+                            "jang-paste",
+                            "Jang&Paste",
+                            "метро / такси"
+                      ],
+                      [
+                            "19:20",
+                            "gwangjang-market",
+                            "Gwangjang Market",
+                            "пешком / такси"
+                      ],
+                      [
+                            "20:10",
+                            "ddp",
+                            "Dongdaemun Design Plaza",
+                            "метро / пешком"
+                      ],
+                      [
+                            "21:20",
+                            "naksan",
+                            "Seoul City Wall Trail / Naksan Park",
+                            "такси / метро до отеля"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак: рядом с Gyeongbokgung / ханбок",
+                            "До дворца."
+                      ],
+                      [
+                            "14:00",
+                            "Обед: London Bagel Museum / Artist Bakery / Dotori / Insadong",
+                            "Новые cafe/bakery-точки из твоих скринов стоят компактным Anguk-блоком после Bukchon."
+                      ],
+                      [
+                            "18:30",
+                            "Ужин: Jang&Paste / Gwangjang Market",
+                            "Ресторан или рынок по настроению перед DDP."
+                      ]
+                ]
+          },
+          {
+                "id": "d23",
+                "date": "23 июля, четверг",
+                "short": "23",
+                "title": "Secret Garden · Hongdae",
+                "mode": "сад + запад",
+                "hero": "changdeokgung",
+                "intro": "Cafe Onion Anguk, Seoul Museum of Craft Art, Secret Garden/Changdeokgung, Hoehwa Namu, Jongmyo, Ikseon-dong и вечерний Hongdae с кафе и раменом.",
+                "notes": [
+                      "Secret Garden часто требует слот — проверить время посещения заранее.",
+                      "Cafe Onion Anguk и Hoehwa Namu — твои защищённые кафе-точки у дворцов.",
+                      "Hongdae оставить на вечер: магазины и атмосфера там лучше после обеда."
+                ],
+                "stops": [
+                      ["09:15","cafe-onion-anguk","Cafe Onion Anguk","пешком / метро до дворца"],
+                      [
+                            "10:00",
+                            "semoca",
+                            "Seoul Museum of Craft Art",
+                            "пешком"
+                      ],
+                      [
+                            "11:15",
+                            "changdeokgung",
+                            "Secret Garden Seoul / Changdeokgung",
+                            "пешком"
+                      ],
+                      ["13:00","hoehwa-namu","Hoehwa Namu","пешком"],
+                      [
+                            "13:45",
+                            "jongmyo",
+                            "Jongmyo Shrine",
+                            "пешком"
+                      ],
+                      [
+                            "14:20",
+                            "jongno-culture-extras",
+                            "Jongno culture extras",
+                            "пешком / такси"
+                      ],
+                      [
+                            "15:00",
+                            "ikseon",
+                            "Ikseon-dong",
+                            "метро / такси"
+                      ],
+                      [
+                            "16:30",
+                            "koriko",
+                            "Koriko Kafe",
+                            "метро / пешком"
+                      ],
+                      [
+                            "18:30",
+                            "oreno-ramen",
+                            "Oreno Ramen",
+                            "пешком"
+                      ],
+                      [
+                            "20:00",
+                            "hongdae",
+                            "Hongdae",
+                            "метро / такси до отеля"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак: Cafe Onion Anguk",
+                            "Точка уже есть в маршруте перед Secret Garden."
+                      ],
+                      [
+                            "14:30",
+                            "Обед: Ikseon-dong / Hoehwa Namu",
+                            "Точки уже есть в маршруте."
+                      ],
+                      [
+                            "18:30",
+                            "Ужин: Oreno Ramen",
+                            "Точка уже есть в маршруте."
+                      ]
+                ]
+          },
+          {
+                "id": "d24",
+                "date": "24 июля, пятница",
+                "short": "24",
+                "title": "Gangnam · искусство · Seoul Tower",
+                "mode": "Gangnam + Namsan",
+                "hero": "apgujeong-rodeo",
+                "intro": "Sinsa и Apgujeong shopping/beauty, Leeum Museum of Art, Euljiro/Myeongdong, Namsangol Hanok Village и вечерний N Seoul Tower.",
+                "notes": [
+                      "Gangnam-блок удобнее проходить пешком/такси между близкими точками.",
+                      "N Seoul Tower лучше оставить на вечер ради вида на город."
+                ],
+                "stops": [
+                      [
+                            "09:30",
+                            "sinsa-bakery",
+                            "Bakery в Sinsa",
+                            "пешком / метро"
+                      ],
+                      [
+                            "11:00",
+                            "apgujeong-rodeo",
+                            "Apgujeong Rodeo",
+                            "пешком"
+                      ],
+                      [
+                            "12:00",
+                            "tamburins",
+                            "Tamburins",
+                            "пешком"
+                      ],
+                      [
+                            "12:45",
+                            "blue-elephant",
+                            "Blue Elephant",
+                            "пешком"
+                      ],
+                      [
+                            "13:20",
+                            "dosan-cheongdam-shopping",
+                            "Dosan / Cheongdam shopping",
+                            "пешком / такси"
+                      ],
+                      [
+                            "14:00",
+                            "apgujeong-sanghoe",
+                            "Apgujeong Sanghoe",
+                            "пешком / такси"
+                      ],
+                      [
+                            "15:30",
+                            "garosugil",
+                            "Sinsa / Garosu-gil",
+                            "метро / такси"
+                      ],
+                      [
+                            "17:30",
+                            "leeum",
+                            "Leeum Museum of Art",
+                            "метро / такси"
+                      ],
+                      [
+                            "19:30",
+                            "euljiro",
+                            "Euljiro / Myeongdong",
+                            "такси / пешком"
+                      ],
+                      [
+                            "20:20",
+                            "namsangol-hanok",
+                            "Namsangol Hanok Village",
+                            "пешком / такси"
+                      ],
+                      [
+                            "21:15",
+                            "namsan",
+                            "Namsan Park + Seoul Tower",
+                            "такси / канатка / пешком"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак: Bakery в Sinsa",
+                            "Точка уже есть в маршруте."
+                      ],
+                      [
+                            "14:00",
+                            "Обед: Apgujeong Sanghoe",
+                            "Точка уже есть в маршруте."
+                      ],
+                      [
+                            "19:30",
+                            "Ужин: Euljiro / Myeongdong",
+                            "Перед N Seoul Tower."
+                      ]
+                ]
+          },
+          {
+                "id": "d25",
+                "date": "25 июля, суббота",
+                "short": "25",
+                "title": "Seoul Sky · Lotte World",
+                "mode": "Jamsil",
+                "hero": "seoulsky",
+                "intro": "Jamsil-день: Seoul Sky, Lotte World Mall, Folk Museum, Lotte World Adventure и вечерние парки/река.",
+                "notes": [
+                      "Не ставить этот день слишком плотно по ощущениям: Lotte World Adventure может занять много времени.",
+                      "Seoul Sky лучше переносить на момент с хорошей погодой и видимостью."
+                ],
+                "stops": [
+                      ["09:30","antique-coffee-jamsil","Antique Coffee Jamsil","пешком"],
+                      [
+                            "10:30",
+                            "seoulsky",
+                            "Seoul Sky / Lotte World Tower",
+                            "пешком внутри комплекса"
+                      ],
+                      [
+                            "12:00",
+                            "lotte-mall",
+                            "Lotte World Mall",
+                            "пешком"
+                      ],
+                      [
+                            "12:45",
+                            "studio-ghibli-collection",
+                            "Studio Ghibli Collection",
+                            "пешком внутри Lotte World Mall"
+                      ],
+                      [
+                            "13:30",
+                            "folk",
+                            "Lotte World Folk Museum",
+                            "пешком"
+                      ],
+                      [
+                            "15:00",
+                            "lotte-foodhall",
+                            "Lotte World Mall food hall",
+                            "пешком"
+                      ],
+                      [
+                            "16:00",
+                            "lotteworld",
+                            "Lotte World Adventure",
+                            "пешком"
+                      ],
+                      [
+                            "18:30",
+                            "popmart-lotte",
+                            "POP MART / Lotte World Mall",
+                            "пешком"
+                      ],
+                      [
+                            "19:30",
+                            "seokchon",
+                            "Seokchon Lake",
+                            "пешком"
+                      ],
+                      [
+                            "20:15",
+                            "songridan",
+                            "Songridan-gil",
+                            "метро / такси"
+                      ],
+                      [
+                            "21:00",
+                            "olympicpark",
+                            "Olympic Park",
+                            "такси / метро"
+                      ],
+                      [
+                            "22:00",
+                            "banpo",
+                            "Banpo Hangang Park",
+                            "такси / метро до отеля"
+                      ],
+                      [
+                            "22:25",
+                            "banpo-rainbow-fountain",
+                            "Banpo Bridge Moonlight Rainbow Fountain",
+                            "пешком / такси до отеля"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак: Antique Coffee Jamsil",
+                            "Точка уже есть в маршруте."
+                      ],
+                      [
+                            "15:00",
+                            "Обед: Lotte World Mall food hall",
+                            "Точка уже есть в маршруте."
+                      ],
+                      [
+                            "20:15",
+                            "Ужин: Songridan-gil / Lotte area",
+                            "После Seokchon Lake."
+                      ]
+                ]
+          },
+          {
+                "id": "d26",
+                "date": "26 июля, воскресенье",
+                "short": "26",
+                "title": "Bukhansan · Mangwon · Hongdae",
+                "mode": "хайк + запад",
+                "hero": "bukhansan",
+                "intro": "Ранний Bukhansan hike, затем Cafe 1 In 1 Jan, Cafe Pokpo, Mangwon Market/Hangang Park и вечерний Yeonnam/Hongdae.",
+                "notes": [
+                      "Стартовать рано: жара и подъём. Обязательны вода, кепка, удобная обувь.",
+                      "Cafe 1 In 1 Jan закрыт по понедельникам, но 26 июля — воскресенье, поэтому подходит к этому дню.",
+                      "Если устали после хайка — сократить вечерний Hongdae и вернуться в отель раньше."
+                ],
+                "stops": [
+                      [
+                            "08:00",
+                            "bukhansan-coffee",
+                            "Кофе перед Bukhansan",
+                            "пешком / такси"
+                      ],
+                      [
+                            "09:00",
+                            "bukhansan",
+                            "Bukhansan National Park",
+                            "такси / метро"
+                      ],
+                      ["12:45","cafe-1in1","Cafe 1 In 1 Jan","метро / такси"],
+                      ["13:25","irin-iljan","Irin Iljan","пешком / такси"],
+                      [
+                            "14:15",
+                            "cafe-pokpo",
+                            "Cafe Pokpo",
+                            "метро / такси"
+                      ],
+                      [
+                            "15:30",
+                            "mangwon",
+                            "Mangwon Market",
+                            "пешком / такси"
+                      ],
+                      [
+                            "17:00",
+                            "mangwon-hangang",
+                            "Mangwon Hangang Park",
+                            "метро / пешком"
+                      ],
+                      [
+                            "18:30",
+                            "koriko",
+                            "Koriko Kafe",
+                            "пешком"
+                      ],
+                      [
+                            "19:30",
+                            "yeonnam",
+                            "Yeonnam-dong",
+                            "пешком"
+                      ],
+                      [
+                            "21:00",
+                            "hongdae",
+                            "Hongdae",
+                            "пешком"
+                      ],
+                      [
+                            "21:30",
+                            "hongdae-fun-cafe-cluster",
+                            "Hongdae fun cafes + shops",
+                            "метро / такси до отеля"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "08:00",
+                            "Завтрак: кофе перед Bukhansan",
+                            "Точка уже есть в маршруте."
+                      ],
+                      [
+                            "14:30",
+                            "Обед: Cafe 1 In 1 Jan / Cafe Pokpo / Mangwon Market",
+                            "Cafe 1 In 1 и Cafe Pokpo — твои новые/закреплённые точки; рынок остаётся нормальной едой."
+                      ],
+                      [
+                            "19:30",
+                            "Ужин: Yeonnam-dong / Hongdae",
+                            "После реки и кафе."
+                      ]
+                ]
+          },
+          {
+                "id": "d27",
+                "date": "27 июля, понедельник",
+                "short": "27",
+                "title": "Музеи · Itaewon · Haebangchon · Yeouido",
+                "mode": "музеи + Yeouido",
+                "hero": "nmk",
+                "intro": "National Museum of Korea, Itaewon, Haebangchon, Leeum Museum of Art, The Cubists в Centre Pompidou Hanwha Seoul и The Hyundai Seoul.",
+                "notes": [
+                      "Музей лучше делать днём как indoor-блок.",
+                      "The Cubists: Inventing Modern Vision идёт 4 июня — 4 октября 2026, поэтому попадает в даты поездки.",
+                      "Haebangchon и Itaewon связаны близко, но Yeouido — отдельный переезд к выставке и The Hyundai."
+                ],
+                "stops": [
+                      [
+                            "10:00",
+                            "nmk",
+                            "National Museum of Korea",
+                            "метро / такси"
+                      ],
+                      [
+                            "13:00",
+                            "itaewon",
+                            "Itaewon",
+                            "пешком / такси"
+                      ],
+                      [
+                            "15:00",
+                            "haebangchon",
+                            "Haebangchon walk",
+                            "такси / пешком"
+                      ],
+                      [
+                            "15:45",
+                            "haebangchon-sinheung-market",
+                            "Haebangchon Sinheung Market",
+                            "пешком"
+                      ],
+                      [
+                            "17:00",
+                            "leeum",
+                            "Leeum Museum of Art",
+                            "метро / такси"
+                      ],
+                      ["18:30","pompidou-hanwha","The Cubists · Centre Pompidou Hanwha Seoul","пешком / метро"],
+                      [
+                            "20:00",
+                            "thehyundai",
+                            "The Hyundai Seoul",
+                            "метро / такси до отеля"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак у отеля",
+                            "Перед музеем."
+                      ],
+                      [
+                            "14:00",
+                            "Обед: Itaewon / Haebangchon",
+                            "После музейного блока."
+                      ],
+                      [
+                            "20:00",
+                            "Ужин: The Hyundai Seoul",
+                            "После выставки The Cubists в Yeouido."
+                      ]
+                ]
+          },
+          {
+                "id": "d28",
+                "date": "28 июля, вторник",
+                "short": "28",
+                "title": "Покупки · финальный день",
+                "mode": "shopping + финал",
+                "hero": "myeongdong",
+                "intro": "Финальные покупки и гибкие indoor-точки: Myeongdong, Namdaemun, POP MART, ONGO / Old Things Never Die, HiKR/LoL, Hongdae/Yeonnam pop-ups, Jayeondo Salt Bread, BBQ и Yeouido Hangang Park.",
+                "notes": [
+                      "Финальный день оставить гибким: покупки, возвраты, упаковка чемодана.",
+                      "ONGO / Old Things Never Die добавлен как shopping-точка из сайта; перед визитом проверить, есть ли публичный офлайн-магазин по адресу.",
+                      "Curve Hill и O Bagel добавлены из твоих скринов как protected cafe-точки; точный филиал сверить в Google/Naver перед выходом.",
+                      "Вечером лучше не уходить слишком далеко от маршрута возвращения в отель."
+                ],
+                "stops": [
+                      [
+                            "10:00",
+                            "myeongdong",
+                            "Myeongdong",
+                            "пешком"
+                      ],
+                      [
+                            "10:45",
+                            "namdaemun-market",
+                            "Namdaemun Market",
+                            "пешком / метро"
+                      ],
+                      ["11:45","curve-hill","Curve Hill Brunch Cafe","по карте / такси"],
+                      ["12:45","o-bagel","O Bagel","по карте / метро"],
+                      [
+                            "13:45",
+                            "popmart-myeongdong",
+                            "POP MART Myeongdong",
+                            "метро / такси"
+                      ],
+                      [
+                            "14:15",
+                            "myeongdong-shopping-extras",
+                            "Myeongdong shopping extras",
+                            "пешком"
+                      ],
+                      [
+                            "14:45",
+                            "ongo-old-things",
+                            "ONGO / Old Things Never Die",
+                            "метро / такси"
+                      ],
+                      [
+                            "15:20",
+                            "hikr-lol-kculture",
+                            "HiKR Ground + LoL Park",
+                            "пешком / метро"
+                      ],
+                      [
+                            "16:00",
+                            "hongdae-yeonnam-popups",
+                            "Hongdae / Yeonnam pop-ups",
+                            "метро / такси"
+                      ],
+                      [
+                            "16:45",
+                            "hongdae-otaku-kpop",
+                            "Hongdae otaku / K-pop shops",
+                            "пешком / метро"
+                      ],
+                      [
+                            "17:45",
+                            "jayeondo",
+                            "Jayeondo Salt Bread",
+                            "метро / пешком"
+                      ],
+                      [
+                            "19:00",
+                            "final-bbq",
+                            "Финальный BBQ",
+                            "метро / такси"
+                      ],
+                      [
+                            "21:00",
+                            "yeouido-hangang",
+                            "Yeouido Hangang Park",
+                            "метро / такси до отеля"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак: Myeongdong / Curve Hill / O Bagel",
+                            "Новые cafe/bagel-точки добавлены как защищённые варианты из твоих скринов."
+                      ],
+                      [
+                            "14:15",
+                            "Обед: Myeongdong / Namdaemun / HiKR area",
+                            "Обед возвращён в окно 14–15, а Jayeondo остаётся как поздний перекус."
+                      ],
+                      [
+                            "19:00",
+                            "Ужин: финальный BBQ",
+                            "Точка уже есть в маршруте."
+                      ]
+                ]
+          },
+          {
+                "id": "d29",
+                "date": "29 июля, среда",
+                "short": "29",
+                "title": "Вылет домой",
+                "mode": "перелёт",
+                "hero": "icn",
+                "intro": "Выселение из G2 Hotel Myeongdong, трансфер в ICN и обратный перелёт домой.",
+                "notes": [
+                      "Проверить время выезда из отеля по фактическому вылету и запасу на регистрацию.",
+                      "Для ICN и перелёта не показываем городской маршрут на тысячи километров."
+                ],
+                "stops": [
+                      [
+                            "08:30",
+                            "g2-hotel",
+                            "G2 Hotel Myeongdong",
+                            "AREX / такси до ICN"
+                      ],
+                      [
+                            "11:30",
+                            "icn",
+                            "Incheon International Airport",
+                            "перелёт / пересадка"
+                      ],
+                      [
+                            "14:00",
+                            "icn",
+                            "ICN → Москва",
+                            "перелёт / пересадка"
+                      ]
+                ],
+                "meals": [
+                      [
+                            "09:30",
+                            "Завтрак у отеля / в аэропорту",
+                            "До регистрации."
+                      ],
+                      [
+                            "14:30",
+                            "Обед в аэропорту / самолёте",
+                            "Не городская точка."
+                      ],
+                      [
+                            "19:00",
+                            "Ужин в самолёте / на пересадке",
+                            "Не городская точка."
+                      ]
+                ]
+          }
+    ];
+    const ticketPlan = {
+          "d19": [
+                {
+                      "level": "reserve",
+                      "title": "Онлайн-регистрация на рейс",
+                      "when": "за 24-48 ч",
+                      "text": "Билеты уже есть. Отдельно купить ничего не нужно, но стоит пройти онлайн-регистрацию, проверить багаж China Southern и сохранить посадочные/бронь офлайн."
+                }
+          ],
+          "d20": [
+                {
+                      "level": "none",
+                      "title": "Прилёт и Myeongdong",
+                      "when": "в день прилёта",
+                      "text": "Обязательных билетов заранее нет. AREX/трансфер, T-money и связь можно решить после прилёта в ICN."
+                }
+          ],
+          "d21": [
+                {
+                      "level": "reserve",
+                      "title": "Seongsu pop-ups",
+                      "when": "утром в день",
+                      "text": "Перед выходом проверить Instagram/Naver у HAUS NOWHERE, AMORE Seongsu и pop-up точек. Некоторые поп-апы требуют регистрацию или слот, а короткие события быстро закрываются."
+                },
+                {
+                      "level": "optional",
+                      "title": "Han River river tram / cruise",
+                      "when": "сегодня/завтра по погоде",
+                      "text": "Если выбираете именно речной трамвайчик/круиз, проверить места сегодня или завтра. Если погода мокрая — оставить только прогулку/велосипед без покупки."
+                },
+                {
+                      "level": "optional",
+                      "title": "Ttukseom pool",
+                      "when": "по погоде",
+                      "text": "Если захотите бассейн у Han River, заранее проверить сезон, часы и правила. Обычно билет можно брать на месте, но нужны вещи для воды."
+                }
+          ],
+          "d22": [
+                {
+                      "level": "reserve",
+                      "title": "Hanbok rental",
+                      "when": "сегодня вечером / завтра утром",
+                      "text": "Попробовать забронировать утренний слот на 3 человек. Если слотов нет — идти к прокатам у Gyeongbokgung на месте и выбирать по факту."
+                },
+                {
+                      "level": "optional",
+                      "title": "Gyeongbokgung Palace",
+                      "when": "не заранее",
+                      "text": "Отдельный advance-билет обычно не нужен; в ханбоке вход часто бесплатный. Важно: дворец закрыт по вторникам, а у нас он стоит в среду."
+                },
+                {
+                      "level": "optional",
+                      "title": "Museum Kimchikan / DDP",
+                      "when": "утром в день",
+                      "text": "Проверить часы и платные выставки. Если идёте только на прогулку/архитектуру DDP, заранее ничего покупать не нужно."
+                }
+          ],
+          "d23": [
+                {
+                      "level": "must",
+                      "title": "Secret Garden / Changdeokgung",
+                      "when": "сегодня/завтра, если есть слот",
+                      "text": "Для Secret Garden нужен отдельный слот/тур. Сначала пробуем онлайн; если свободных мест нет, приходим к кассе рано и держим это как желаемую, но не гарантированную точку.",
+                      "url": "https://www.cdg.go.kr/eng"
+                },
+                {
+                      "level": "optional",
+                      "title": "Seoul Museum of Craft Art",
+                      "when": "утром в день",
+                      "text": "Основной музей обычно можно делать как бесплатный indoor-блок, но программы/спецсобытия лучше проверить заранее."
+                }
+          ],
+          "d24": [
+                {
+                      "level": "must",
+                      "title": "Leeum Museum of Art",
+                      "when": "сегодня/завтра или стойка",
+                      "text": "Проверить онлайн-слоты сегодня/завтра. Если не успели, можно пробовать билет на стойке в лобби, но при загруженности будет ожидание.",
+                      "url": "https://www.leeumhoam.org/leeum"
+                },
+                {
+                      "level": "reserve",
+                      "title": "N Seoul Tower / cable car",
+                      "when": "в день по погоде",
+                      "text": "Покупать только если погода/видимость нормальные. На закат и канатку возможна очередь, поэтому заложить запас времени."
+                },
+                {
+                      "level": "none",
+                      "title": "Namsangol Hanok Village",
+                      "when": "без покупки",
+                      "text": "Для обычной прогулки заранее ничего не нужно; проверить только часы и закрытия."
+                }
+          ],
+          "d25": [
+                {
+                      "level": "must",
+                      "title": "Seoul Sky",
+                      "when": "сегодня / в день по видимости",
+                      "text": "Не покупать вслепую: сначала проверить облачность. Если видимость плохая, Seoul Sky переносим; если нормальная — берём онлайн/mobile или кассу.",
+                      "url": "https://seoulsky.lotteworld.com/en/main/index.do"
+                },
+                {
+                      "level": "must",
+                      "title": "Lotte World Adventure",
+                      "when": "сегодня, если идём 21 июля",
+                      "text": "Для дождевого indoor-дня купить входной билет сегодня. Magic Pass/Fast options проверять сразу: если их нет, просто закладываем очереди и не перегружаем день.",
+                      "url": "https://adventure.lotteworld.com/eng/main/index.do"
+                },
+                {
+                      "level": "reserve",
+                      "title": "Lotte World Folk Museum",
+                      "when": "сегодня вместе с Lotte",
+                      "text": "Проверить, входит ли музей в выбранный билет или нужен отдельный вход. Лучше уточнить при покупке Lotte World."
+                },
+                {
+                      "level": "none",
+                      "title": "Banpo fountain / Seokchon Lake",
+                      "when": "без покупки",
+                      "text": "Билеты заранее не нужны; только проверить расписание фонтана и погоду."
+                }
+          ],
+          "d26": [
+                {
+                      "level": "none",
+                      "title": "Bukhansan / рынки / Hongdae",
+                      "when": "без билетов",
+                      "text": "Обязательных билетов заранее нет. Для Bukhansan важнее погода, удобная обувь, вода и ранний старт."
+                },
+                {
+                      "level": "optional",
+                      "title": "Популярные кафе",
+                      "when": "утром в день",
+                      "text": "Cafe 1 In 1 Jan, Cafe Pokpo и Hongdae-кафе могут быть с очередью. Бронь обычно не нужна, но часы/выходные проверить перед выходом."
+                }
+          ],
+          "d27": [
+                {
+                      "level": "optional",
+                      "title": "National Museum of Korea",
+                      "when": "утром в день",
+                      "text": "Постоянная экспозиция обычно бесплатная. Для специальных выставок или программ проверить, нужен ли отдельный билет."
+                },
+                {
+                      "level": "must",
+                      "title": "The Cubists · Centre Pompidou Hanwha Seoul",
+                      "when": "сегодня/завтра выбрать слот",
+                      "text": "Выставка временная и с сеансами, поэтому лучше выбрать слот онлайн сегодня или завтра. Если удобных слотов нет — оставить как запасной indoor-вариант."
+                },
+                {
+                      "level": "reserve",
+                      "title": "Leeum Museum of Art",
+                      "when": "сегодня/завтра или стойка",
+                      "text": "Если не пошли в Leeum 25 июля, проверить онлайн-слоты или пробовать билет на стойке в лобби."
+                },
+                {
+                      "level": "none",
+                      "title": "The Hyundai Seoul",
+                      "when": "без покупки",
+                      "text": "Для молла билет не нужен; поп-апы внутри лучше проверить в день визита."
+                }
+          ],
+          "d28": [
+                {
+                      "level": "reserve",
+                      "title": "Финальный BBQ",
+                      "when": "сегодня/завтра, если выбрали место",
+                      "text": "Если уже понятно, где хотим финальный BBQ, написать/забронировать сегодня. Если нет — оставить несколько вариантов рядом с районом дня."
+                },
+                {
+                      "level": "optional",
+                      "title": "LoL Park",
+                      "when": "если хотите матч",
+                      "text": "Магазин/пространство можно посмотреть без матча, но на LCK/ивенты нужны билеты заранее по расписанию."
+                },
+                {
+                      "level": "optional",
+                      "title": "ONGO / Old Things Never Die",
+                      "when": "утром в день",
+                      "text": "Проверить, есть ли публичный офлайн-визит по адресу Jung-gu. Если это офис/онлайн-бренд, не планировать как обязательную точку."
+                },
+                {
+                      "level": "none",
+                      "title": "Myeongdong / Namdaemun / Hongdae shopping",
+                      "when": "без билетов",
+                      "text": "Для обычного шопинга билеты не нужны; держать время гибким под покупки и упаковку чемодана."
+                }
+          ],
+          "d29": [
+                {
+                      "level": "reserve",
+                      "title": "Онлайн-регистрация и трансфер в ICN",
+                      "when": "за 24 ч",
+                      "text": "Пройти check-in на рейс, проверить багаж, сохранить маршрут до ICN. AREX/такси можно решить накануне или утром по времени выезда."
+                }
+          ]
+    };
+    const originalDayData = Object.fromEntries(dayData.map(d => [d.id, JSON.parse(JSON.stringify(d))]));
+    const originalTicketPlan = JSON.parse(JSON.stringify(ticketPlan));
+    function weatherSwapDay(targetId, sourceId, date, short, title, mode, note, options = {}){
+      const target = dayData.find(d => d.id === targetId);
+      const source = originalDayData[sourceId];
+      if(!target || !source) return;
+      const copy = JSON.parse(JSON.stringify(source));
+      Object.assign(target, copy, {id: targetId, date, short});
+      if(title) target.title = title;
+      if(mode) target.mode = mode;
+      if(options.intro) target.intro = options.intro;
+      if(options.hero) target.hero = options.hero;
+      if(options.removeStops?.length) target.stops = target.stops.filter(s => !options.removeStops.includes(s[1]));
+      target.notes = [note, ...target.notes, ...(options.extraNotes || [])];
+      ticketPlan[targetId] = JSON.parse(JSON.stringify(originalTicketPlan[sourceId] || ticketPlan[targetId] || []));
+    }
+    weatherSwapDay(
+      'd21',
+      'd25',
+      '21 июля, вторник',
+      '21',
+      'Lotte indoor · Jamsil',
+      'indoor / дождь',
+      'Погодная перестановка: из-за дождя и грозы 21 июля ставим максимум indoor — Lotte World Mall, Folk Museum, Lotte World Adventure и кафе внутри комплекса.',
+      {
+        intro: 'Дождевой день без лишних переездов: Antique Coffee Jamsil, Seoul Sky только если видимость нормальная, Lotte World Mall, Studio Ghibli Collection, Folk Museum, Lotte World Adventure и Songridan-gil.',
+        removeStops: ['olympicpark','banpo','banpo-rainbow-fountain'],
+        extraNotes: ['Seoul Sky оставить гибким: если облачно и ничего не видно, перенести смотровую на 25 или 27 июля.']
+      }
+    );
+    weatherSwapDay(
+      'd23',
+      'd21',
+      '23 июля, четверг',
+      '23',
+      'Seongsu · COEX · Han River',
+      'Seongsu + река по погоде',
+      'Погодная перестановка: Seongsu переносим после самого мокрого дня; Ttukseom/Han River делать только если сухо.',
+      {intro: 'Cafe Onion Seongsu, HAUS NOWHERE, pop-ups, AMORE, Musinsa/OIMU, 5TO7, Seoul Forest, COEX и Han River как вечерний бонус по погоде.'}
+    );
+    weatherSwapDay(
+      'd24',
+      'd23',
+      '24 июля, пятница',
+      '24',
+      'Secret Garden · Hongdae',
+      'сад + запад',
+      'Погодная перестановка: Secret Garden лучше оставить на слот без сильного ливня; заранее проверить бронь и часы.',
+      {intro: 'Cafe Onion Anguk, SeMoCA, Secret Garden/Changdeokgung, Hoehwa Namu, Jongmyo, Ikseon-dong и вечерний Hongdae.'}
+    );
+    weatherSwapDay(
+      'd25',
+      'd24',
+      '25 июля, суббота',
+      '25',
+      'Gangnam · искусство · Seoul Tower',
+      'Gangnam + Namsan',
+      'Погодная перестановка: Gangnam, Leeum и N Seoul Tower сдвинуты после дождевого indoor-дня.',
+      {intro: 'Sinsa и Apgujeong shopping/beauty, Leeum Museum of Art, Euljiro/Myeongdong, Namsangol Hanok Village и вечерний N Seoul Tower.'}
+    );
+    const bukhansanDay = dayData.find(d => d.id === 'd26');
+    if(bukhansanDay){
+      bukhansanDay.notes = [
+        'Bukhansan делать только если утром нет предупреждений о ливне/грозе и тропы не скользкие; при сомнениях заменить на Cafe 1 In 1 Jan, Cafe Pokpo, Mangwon/Hongdae без хайка.',
+        ...bukhansanDay.notes
+      ];
+    }
+    function currentSeoulDayId(){
+      try {
+        const seoulDay = Number(new Intl.DateTimeFormat('en-US', {timeZone:'Asia/Seoul', day:'2-digit'}).format(new Date()));
+        if(seoulDay >= 19 && seoulDay <= 29) return `d${seoulDay}`;
+      } catch(e) {}
+      return 'd21';
+    }
+    let activeDay = currentSeoulDayId(); let map, markers=[];
+    const $ = s => document.querySelector(s); const $$ = s => [...document.querySelectorAll(s)];
+    const mapUrl = (name, provider='google') => provider==='naver' ? `https://map.naver.com/p/search/${encodeURIComponent(name)}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
+    const getPlace = id => id === 'g2-hotel' ? HOTEL : P(id);
+    function typeTags(place){ const raw = (place.type||'route').split(' '); return raw.map(t=>`<span class="tag ${t}">${t==='must'?'must-do':t}</span>`).join(''); }
+    function imageHtml(place, cls=''){ return `<img src="${place.image||''}" alt="${place.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"/><div class="photo-fallback" style="display:none;font-size:18px">${place.name}</div>`; }
+    function transitionLabel(day, index){ const stop = day.stops[index]; const next = day.stops[index+1]; if(!next) return 'Последняя точка дня'; return stop[3] || 'пешком/метро'; }
+    function bindWeatherPlan(){ $$('.weather-pill[data-day]').forEach(b=>{ b.classList.toggle('strong', b.dataset.day === activeDay); b.onclick=()=>{ activeDay=b.dataset.day; renderApp(); document.getElementById('days')?.scrollIntoView({behavior:'smooth', block:'start'}); }; }); }
+    function renderDays(){ $('#dayStrip').innerHTML = dayData.map(d=>`<button class="day-tab ${d.id===activeDay?'active':''}" data-day="${d.id}"><strong>${d.short}</strong><span>${d.date.split(',')[1]?.trim()||'июля'}</span></button>`).join(''); $$('.day-tab').forEach(b=>b.onclick=()=>{activeDay=b.dataset.day; renderApp();}); bindWeatherPlan(); }
+    function renderSummary(day){ const hero = getPlace(day.hero); $('#dayHeroImg').src = hero.image || ''; $('#dayHeroImg').alt = hero.name; $('#dayHeroImg').style.display='block'; $('#dayHeroFallback').style.display='none'; $('#dayHeroFallback').textContent = hero.name; $('#dayHeroImg').onerror = () => { $('#dayHeroImg').style.display='none'; $('#dayHeroFallback').style.display='grid';}; $('#dayDate').textContent = day.date; $('#dayTitle').textContent = day.title; $('#dayIntro').textContent = day.intro; $('#statPlaces').textContent = day.stops.length; $('#statMeals').textContent = day.meals.length; $('#statMode').textContent = day.mode; $('#routeHint').textContent = day.mode === 'перелёт' ? 'авиа-логика' : 'отель как база'; }
+    function renderTimeline(day){ $('#timeline').innerHTML = day.stops.map((s,i)=>{ const place=getPlace(s[1]); return `<div class="timeline-item"><div class="time">${s[0]}</div><article class="place-row" role="button" tabindex="0" data-place="${place.id}" data-index="${i}"><div class="place-row-img">${imageHtml(place)}</div><div class="place-row-body"><div class="tags">${typeTags(place)}${day.meals.some(m=>m[2]?.includes(place.name)||m[1]?.includes(place.name.split(' ')[0]))?'<span class="tag meal">еда</span>':''}</div><h4>${s[2]||place.name}</h4><p>${place.desc}</p><div class="next-step">Дальше: ${transitionLabel(day,i)}</div></div></article></div>`; }).join(''); $$('.place-row').forEach(el=>{ el.onclick=()=>openSheet(el.dataset.place, +el.dataset.index); el.onkeydown=e=>{if(e.key==='Enter') openSheet(el.dataset.place,+el.dataset.index)}; }); }
+    function renderCards(day){ $('#placeCards').innerHTML = day.stops.map((s,i)=>{ const place=getPlace(s[1]); return `<button class="place-card" data-place="${place.id}" data-index="${i}"><div class="place-card-img">${imageHtml(place)}</div><div class="place-card-body"><div class="tags">${typeTags(place)}</div><h4>${place.name}</h4><p><b>${s[0]}</b> · ${place.desc}</p></div></button>`; }).join(''); $$('.place-card').forEach(el=>el.onclick=()=>openSheet(el.dataset.place,+el.dataset.index)); }
+    function renderFood(day){ $('#foodGrid').innerHTML = day.meals.map(m=>`<article class="food-card"><div class="food-time">${m[0]}</div><div><h4>${m[1]}</h4><p>${m[2]}</p></div></article>`).join(''); }
+    function renderTickets(day){ const labels={must:'купить',reserve:'бронь',optional:'проверить',none:'не нужно'}; const tickets=ticketPlan[day.id]||[{level:'none',title:'Заранее ничего не нужно',when:'без билетов',text:'Для этого дня обязательных покупок или броней заранее нет.'}]; $('#ticketHint').textContent = tickets.some(t=>t.level==='must') ? 'обязательная покупка есть' : tickets.some(t=>t.level==='reserve') ? 'лучше забронировать' : 'без жёсткой брони'; $('#ticketGrid').innerHTML = tickets.map(t=>`<article class="ticket-card ${t.level||'optional'}"><div class="ticket-top"><span class="ticket-badge">${labels[t.level]||'проверить'}</span><small>${t.when||''}</small></div><h4>${t.title}</h4><p>${t.text}</p>${t.url?`<a href="${t.url}" target="_blank">Открыть сайт</a>`:''}</article>`).join(''); }
+    function renderNotes(day){ $('#notesGrid').innerHTML = day.notes.map((n,i)=>`<article class="note-card"><h4>${i===0?'Важно':'План Б'}</h4><p>${n}</p></article>`).join(''); }
+    function renderAllPlaces(){ const allIds=[...new Set(['g2-hotel',...dayData.flatMap(d=>d.stops.map(s=>s[1]))])]; $('#allPlaces').innerHTML = allIds.map(id=>{ const p=getPlace(id); return `<article class="place-mini" data-place="${p.id}"><div class="mini-top"><h4>${p.name}</h4><small>${p.type||'route'}</small></div><p>${p.desc}</p></article>`; }).join(''); $$('.place-mini').forEach(el=>el.onclick=()=>openSheet(el.dataset.place,0)); }
+    function initMap(){ if(!window.L) return false; if(map) return true; map = L.map('map', {zoomControl:false, attributionControl:false}).setView([37.5665,126.9780], 12); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19}).addTo(map); L.control.zoom({position:'bottomright'}).addTo(map); return true; }
+    function markerIcon(place, n){ const cls = place.type?.includes('hotel')?'marker-hotel':place.type?.includes('flight')?'marker-flight':(place.type?.includes('wishlist')||place.type?.includes('reels'))?'marker-wish':''; return L.divIcon({html:`<div class="marker-dot ${cls}">${n}</div>`,className:'',iconSize:[32,32],iconAnchor:[16,16]}); }
+    function renderMap(day){ $('#mapTitle').textContent = `Карта · ${day.short} июля`; const fallback = $('#mapFallback'); const list = $('#fallbackList'); list.innerHTML = day.stops.map((s,i)=>{ const p=getPlace(s[1]); return `<div class="fallback-point"><div><b>${i+1}. ${p.name}</b><br><small>${s[0]} · ${s[3]||''}</small></div><a href="${mapUrl(p.maps||p.name)}" target="_blank">Google</a></div>`; }).join(''); if(!initMap()){ fallback.classList.add('active'); $('#map').style.display='none'; return; } fallback.classList.remove('active'); $('#map').style.display='block'; markers.forEach(m=>m.remove()); markers=[]; const bounds=[]; day.stops.forEach((s,i)=>{ const p=getPlace(s[1]); if(!p.lat || !p.lng) return; const m=L.marker([p.lat,p.lng],{icon:markerIcon(p,i+1)}).addTo(map); m.bindPopup(`<b>${p.name}</b><br><small>${s[0]} · ${s[3]||''}</small><br><button onclick="window.openPlaceFromMap('${p.id}',${i})">Карточка</button>`); markers.push(m); bounds.push([p.lat,p.lng]); }); if(bounds.length>1) map.fitBounds(bounds,{padding:[32,32]}); else if(bounds.length) map.setView(bounds[0],12); setTimeout(()=>map.invalidateSize(),100); }
+    function openSheet(placeId,index=0){ const day=dayData.find(d=>d.id===activeDay); const stop = day?.stops[index] || ['—', placeId, '', '']; const p=getPlace(placeId); const next = day ? transitionLabel(day,index) : '—'; $('#bottomSheet').innerHTML = `<div class="sheet-hero">${imageHtml(p)}<button class="sheet-close" aria-label="Закрыть">×</button></div><div class="sheet-body"><div class="tags">${typeTags(p)}</div><h3>${p.name}</h3><p>${p.desc}</p><div class="sheet-meta"><div class="meta-box"><small>Время</small><b>${stop[0]||'—'}</b></div><div class="meta-box"><small>Дальше</small><b>${next}</b></div></div><div class="meta-box"><small>Заметка</small><b>${p.note || stop[2] || 'Свериться с маршрутом дня и погодой.'}</b></div>${p.imageSource ? `<p style="font-size:12px;color:#8a8a8a;margin:12px 0 0">Фото: ${p.imageSource}</p>` : ''}<div class="actions"><a class="action-btn" target="_blank" href="${mapUrl(p.maps||p.name,'naver')}">Naver Map</a><a class="action-btn secondary" target="_blank" href="${mapUrl(p.maps||p.name)}">Google Maps</a></div></div>`; $('#sheetBackdrop').classList.add('open'); $('#bottomSheet').classList.add('open'); $('.sheet-close').onclick=closeSheet; }
+    function closeSheet(){ $('#sheetBackdrop').classList.remove('open'); $('#bottomSheet').classList.remove('open'); }
+    window.openPlaceFromMap = openSheet; $('#sheetBackdrop').onclick=closeSheet; document.addEventListener('keydown',e=>{if(e.key==='Escape') closeSheet();});
+    function observeNav(){ const links=$$('.nav-link'); const ids=links.map(a=>a.dataset.section); const obs=new IntersectionObserver(entries=>{ const vis=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0]; if(!vis) return; links.forEach(a=>a.classList.toggle('active',a.dataset.section===vis.target.id)); },{rootMargin:'-35% 0px -55% 0px',threshold:[0,.2,.6]}); ids.forEach(id=>{ const el=document.getElementById(id); if(el) obs.observe(el); }); }
+    function renderApp(loadPhotos=true){ const day=dayData.find(d=>d.id===activeDay); renderDays(); renderSummary(day); renderTimeline(day); renderTickets(day); renderCards(day); renderFood(day); renderNotes(day); renderMap(day); if(loadPhotos) hydrateImagesForDay(day); }
+    renderAllPlaces(); renderApp(); warmAllImages(); observeNav();
+  </script>
+</body>
+</html>
